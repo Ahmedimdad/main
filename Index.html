@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Imdad test CRM</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: #f0f2f5;
+            min-height: 100vh;
+            color: #333;
+        }
+        /* Login Modal */
+        #loginModal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .login-card {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+        }
+        .login-card h2 { margin-bottom: 20px; color: #2c3e50; }
+        .login-card input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+        .login-card button {
+            width: 100%;
+            padding: 12px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.1rem;
+        }
+        .login-card button:hover { background: #2980b9; }
+        .login-note { margin-top: 20px; font-size: 0.9rem; color: #7f8c8d; }
+
+        /* Main Layout */
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+        .sidebar {
+            width: 260px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px 0;
+            position: fixed;
+            height: 100%;
+            overflow-y: auto;
+            transition: transform 0.3s;
+        }
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main-content { margin-left: 0; }
+            .mobile-menu-btn { display: block; }
+        }
+        .mobile-menu-btn {
+            display: none;
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 999;
+            background: #3498db;
+            color: white;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .sidebar-header {
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid #34495e;
+        }
+        .sidebar-header h2 {
+            font-size: 1.6rem;
+        }
+        .logout-btn {
+            margin: 20px;
+            padding: 10px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            width: calc(100% - 40px);
+        }
+        .sidebar-menu {
+            margin-top: 30px;
+        }
+        .menu-item {
+            padding: 15px 30px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .menu-item i { margin-right: 15px; font-size: 1.2rem; }
+        .menu-item:hover, .menu-item.active {
+            background: #3498db;
+        }
+        .main-content {
+            margin-left: 260px;
+            flex: 1;
+            padding: 30px;
+            transition: margin 0.3s;
+        }
+        @media (max-width: 768px) {
+            .main-content { margin-left: 0; padding: 70px 20px 20px; }
+        }
+        .top-bar {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .top-bar h1 {
+            font-size: 2rem;
+            color: #2c3e50;
+        }
+        .user-info {
+            font-size: 1rem;
+            color: #7f8c8d;
+        }
+        .time-info {
+            font-size: 1rem;
+            color: #7f8c8d;
+            text-align: right;
+        }
+        .page { display: none; }
+        .page.active { display: block; }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+        }
+        .stat-card i { font-size: 3rem; margin-bottom: 15px; color: #3498db; }
+        .stat-card h3 { font-size: 2.5rem; margin-bottom: 10px; }
+        .stat-card p { color: #7f8c8d; font-size: 1.1rem; }
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        .chart-card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        .chart-card h3 {
+            margin-bottom: 20px;
+            text-align: center;
+            color: #2c3e50;
+        }
+        #map { height: 500px; border-radius: 12px; margin-bottom: 40px; }
+        .filtered-customers {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        .filtered-customers h3 { margin-bottom: 20px; color: #2c3e50; display: flex; justify-content: space-between; align-items: center; }
+        .download-filtered {
+            background: #27ae60;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th {
+            background: #3498db;
+            color: white;
+            padding: 15px;
+            text-align: left;
+        }
+        td { padding: 15px; border-bottom: 1px solid #eee; }
+        tr:hover { background: #f8fbff; }
+        .customer-name-link {
+            color: #3498db;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .customer-name-link:hover { text-decoration: underline; }
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            color: white;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        .status-open { background: #27ae60; }
+        .status-progress { background: #f39c12; }
+        .status-closed { background: #95a5a6; }
+        /* Edit Modal */
+        #editModal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .edit-card {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .edit-card h2 { margin-bottom: 20px; color: #2c3e50; text-align: center; }
+        .edit-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        .edit-form button {
+            grid-column: span 2;
+            background: #3498db;
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.1rem;
+        }
+        .close-modal {
+            background: #e74c3c;
+            margin-left: 10px;
+        }
+        .customers-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+        }
+        @media (max-width: 1024px) {
+            .customers-grid, .charts-grid { grid-template-columns: 1fr; }
+        }
+        .form-card, .table-card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        .form-card h2, .table-card h2 {
+            margin-bottom: 25px;
+            color: #2c3e50;
+            font-size: 1.8rem;
+        }
+        form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        label { font-weight: 600; color: #34495e; margin-bottom: 8px; display: block; }
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52,152,219,0.2);
+        }
+        #agent { background: #f8fbff; }
+        .submit-btn {
+            grid-column: span 2;
+            background: #3498db;
+            color: white;
+            padding: 15px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .submit-btn:hover { background: #2980b9; }
+        .search-container {
+            display: flex;
+            margin-bottom: 20px;
+        }
+        #search {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px 0 0 8px;
+        }
+        .search-btn {
+            background: #3498db;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 0 8px 8px 0;
+            cursor: pointer;
+        }
+        .table-controls {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .table-controls button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        #refresh { background: #f39c12; color: white; }
+        #refresh:hover { background: #e67e22; }
+        #exportCSV { background: #27ae60; color: white; }
+        #exportCSV:hover { background: #219a52; }
+        .loading { text-align: center; padding: 50px; font-size: 1.2rem; color: #7f8c8d; }
+    </style>
+</head>
+<body>
+    <!-- Login Modal -->
+    <div id="loginModal">
+        <div class="login-card">
+            <h2>Welcome to Imdad test CRM</h2>
+            <input type="text" id="username" placeholder="Username (User 1, User 2, or User 3)" required>
+            <input type="password" id="password" placeholder="Password" required>
+            <button onclick="login()">Login</button>
+            <p class="login-note">Default password: User@123<br>Use User 1, User 2, or User 3 as username</p>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal">
+        <div class="edit-card">
+            <h2>Edit Customer</h2>
+            <form id="editForm">
+                <input type="hidden" id="editId">
+                <div class="edit-form">
+                    <div><label>Customer Name *</label><input type="text" id="editName" required></div>
+                    <div><label>NIC Number</label><input type="text" id="editNic"></div>
+                    <div><label>Address</label><textarea id="editAddress" rows="3"></textarea></div>
+                    <div><label>Age</label><input type="number" id="editAge" min="1"></div>
+                    <div><label>Mobile Number *</label><input type="tel" id="editMobile" required></div>
+                    <div><label>Location (District) *</label>
+                        <select id="editLocation" required>
+                            <option value="">Select District</option>
+                            <option value="Ampara">Ampara</option>
+                            <option value="Anuradhapura">Anuradhapura</option>
+                            <option value="Badulla">Badulla</option>
+                            <option value="Batticaloa">Batticaloa</option>
+                            <option value="Colombo">Colombo</option>
+                            <option value="Galle">Galle</option>
+                            <option value="Gampaha">Gampaha</option>
+                            <option value="Hambantota">Hambantota</option>
+                            <option value="Jaffna">Jaffna</option>
+                            <option value="Kalutara">Kalutara</option>
+                            <option value="Kandy">Kandy</option>
+                            <option value="Kegalle">Kegalle</option>
+                            <option value="Kilinochchi">Kilinochchi</option>
+                            <option value="Kurunegala">Kurunegala</option>
+                            <option value="Mannar">Mannar</option>
+                            <option value="Matale">Matale</option>
+                            <option value="Matara">Matara</option>
+                            <option value="Monaragala">Monaragala</option>
+                            <option value="Mullaitivu">Mullaitivu</option>
+                            <option value="Nuwara Eliya">Nuwara Eliya</option>
+                            <option value="Polonnaruwa">Polonnaruwa</option>
+                            <option value="Puttalam">Puttalam</option>
+                            <option value="Ratnapura">Ratnapura</option>
+                            <option value="Trincomalee">Trincomalee</option>
+                            <option value="Vavuniya">Vavuniya</option>
+                        </select>
+                    </div>
+                    <div><label>Remark</label><textarea id="editRemark" rows="3"></textarea></div>
+                    <div><label>Agent Handled</label><input type="text" id="editAgent" readonly></div>
+                    <div><label>Status</label>
+                        <select id="editStatus">
+                            <option value="Open">Open</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Closed">Closed</option>
+                        </select>
+                    </div>
+                    <button type="submit">Save Changes</button>
+                    <button type="button" class="close-modal" onclick="closeEditModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div class="app-container" id="app" style="display:none;">
+        <div class="mobile-menu-btn" onclick="toggleSidebar()">
+            <i class="fas fa-bars"></i>
+        </div>
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>Imdad test CRM</h2>
+            </div>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+            <div class="sidebar-menu">
+                <div class="menu-item active" data-page="dashboard">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </div>
+                <div class="menu-item" data-page="customers">
+                    <i class="fas fa-users"></i> Customers
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="top-bar">
+                <h1 id="page-title">Dashboard</h1>
+                <div>
+                    <div class="user-info">Logged in as: <strong id="loggedUser"></strong></div>
+                    <div class="time-info">Current time: <span id="currentTime"></span><br>Last updated: <span id="lastUpdated">-</span></div>
+                </div>
+            </div>
+
+            <!-- Dashboard Page -->
+            <div id="dashboard" class="page active">
+                <div class="stats-grid">
+                    <div class="stat-card" data-filter="all">
+                        <i class="fas fa-users"></i>
+                        <h3 id="totalCustomers">0</h3>
+                        <p>Total Customers</p>
+                    </div>
+                    <div class="stat-card" data-filter="Open">
+                        <i class="fas fa-check-circle"></i>
+                        <h3 id="openCustomers">0</h3>
+                        <p>Open Cases</p>
+                    </div>
+                    <div class="stat-card" data-filter="In Progress">
+                        <i class="fas fa-clock"></i>
+                        <h3 id="inProgressCustomers">0</h3>
+                        <p>In Progress</p>
+                    </div>
+                    <div class="stat-card" data-filter="Closed">
+                        <i class="fas fa-times-circle"></i>
+                        <h3 id="closedCustomers">0</h3>
+                        <p>Closed Cases</p>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <h3>Status Distribution</h3>
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Customers per Agent</h3>
+                        <canvas id="agentChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <h3>Sri Lanka Customer Distribution (Click district to filter & zoom)</h3>
+                    <div id="map"></div>
+                </div>
+
+                <div class="filtered-customers" id="filteredSection" style="display:none;">
+                    <h3 id="filteredTitle">Filtered Customers</h3>
+                    <button class="download-filtered" onclick="exportFilteredCSV()">Download Filtered List</button>
+                    <table id="filteredTable">
+                        <thead>
+                            <tr>
+                                <th>Customer Name</th>
+                                <th>NIC Number</th>
+                                <th>Mobile Number</th>
+                                <th>Location</th>
+                                <th>Agent Handled</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Customers Page -->
+            <div id="customers" class="page">
+                <div class="customers-grid">
+                    <div class="form-card">
+                        <h2>Add / Update Customer</h2>
+                        <form id="customerForm">
+                            <div><label for="name">Customer Name *</label><input type="text" id="name" required></div>
+                            <div><label for="nic">NIC Number</label><input type="text" id="nic"></div>
+                            <div><label for="address">Address</label><textarea id="address" rows="3"></textarea></div>
+                            <div><label for="age">Age</label><input type="number" id="age" min="1"></div>
+                            <div><label for="mobile">Mobile Number *</label><input type="tel" id="mobile" required></div>
+                            <div><label for="location">Location (District) *</label>
+                                <select id="location" required>
+                                    <option value="">Select District</option>
+                                    <option value="Ampara">Ampara</option>
+                                    <option value="Anuradhapura">Anuradhapura</option>
+                                    <option value="Badulla">Badulla</option>
+                                    <option value="Batticaloa">Batticaloa</option>
+                                    <option value="Colombo">Colombo</option>
+                                    <option value="Galle">Galle</option>
+                                    <option value="Gampaha">Gampaha</option>
+                                    <option value="Hambantota">Hambantota</option>
+                                    <option value="Jaffna">Jaffna</option>
+                                    <option value="Kalutara">Kalutara</option>
+                                    <option value="Kandy">Kandy</option>
+                                    <option value="Kegalle">Kegalle</option>
+                                    <option value="Kilinochchi">Kilinochchi</option>
+                                    <option value="Kurunegala">Kurunegala</option>
+                                    <option value="Mannar">Mannar</option>
+                                    <option value="Matale">Matale</option>
+                                    <option value="Matara">Matara</option>
+                                    <option value="Monaragala">Monaragala</option>
+                                    <option value="Mullaitivu">Mullaitivu</option>
+                                    <option value="Nuwara Eliya">Nuwara Eliya</option>
+                                    <option value="Polonnaruwa">Polonnaruwa</option>
+                                    <option value="Puttalam">Puttalam</option>
+                                    <option value="Ratnapura">Ratnapura</option>
+                                    <option value="Trincomalee">Trincomalee</option>
+                                    <option value="Vavuniya">Vavuniya</option>
+                                </select>
+                            </div>
+                            <div><label for="remark">Remark</label><textarea id="remark" rows="3"></textarea></div>
+                            <div><label for="agent">Agent Handled (Auto)</label><input type="text" id="agent" readonly></div>
+                            <div><label for="status">Status</label>
+                                <select id="status">
+                                    <option value="Open">Open</option>
+                                    <option value="In Progress">In Progress</option>
+                                    <option value="Closed">Closed</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="submit-btn">Add Customer</button>
+                        </form>
+                    </div>
+
+                    <div class="table-card">
+                        <h2>Customer Records</h2>
+                        <div class="search-container">
+                            <input type="text" id="search" placeholder="Search by any field...">
+                            <button class="search-btn"><i class="fas fa-search"></i></button>
+                        </div>
+                        <div class="table-controls">
+                            <button id="refresh"><i class="fas fa-sync-alt"></i> Refresh from Sheet</button>
+                            <button id="exportCSV"><i class="fas fa-file-export"></i> Export to CSV</button>
+                        </div>
+                        <div id="loading" class="loading">Loading data from Google Sheet...</div>
+                        <table id="customerTable">
+                            <thead>
+                                <tr>
+                                    <th>Customer Name</th>
+                                    <th>NIC Number</th>
+                                    <th>Address</th>
+                                    <th>Age</th>
+                                    <th>Mobile Number</th>
+                                    <th>Location</th>
+                                    <th>Remark</th>
+                                    <th>Agent Handled</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzE5M4d20jDZ0kwADBF2UiU5mmAh3O5gE7LbRO1biP1SbVckYVR3l3Ce1kG5jcNIjFL8Q/exec';
+
+        let customers = [];
+        let currentId = null;
+        let loggedUser = null;
+        let map = null;
+        let highlightedLayer = null;
+        let statusChart = null;
+        let agentChart = null;
+        let lastUpdatedTime = null;
+
+        const SRI_LANKA_GEOJSON = 'https://raw.githubusercontent.com/drkane/geojson-sri-lanka/master/districts.geojson';
+
+        // Login & Logout
+        function login() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            if (password === 'User@123' && (username === 'User 1' || username === 'User 2' || username === 'User 3')) {
+                loggedUser = username;
+                localStorage.setItem('loggedUser', loggedUser);
+                document.getElementById('loginModal').style.display = 'none';
+                document.getElementById('app').style.display = 'flex';
+                document.getElementById('loggedUser').textContent = loggedUser;
+                document.getElementById('agent').value = loggedUser;
+                document.getElementById('editAgent').value = loggedUser;
+                loadData();
+                updateCurrentTime();
+                setInterval(updateCurrentTime, 60000);
+            } else {
+                alert('Invalid username or password');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('loggedUser');
+            loggedUser = null;
+            document.getElementById('loginModal').style.display = 'flex';
+            document.getElementById('app').style.display = 'none';
+            if (statusChart) statusChart.destroy();
+            if (agentChart) agentChart.destroy();
+            if (map) map.remove();
+        }
+
+        window.onload = () => {
+            loggedUser = localStorage.getItem('loggedUser');
+            if (loggedUser && (loggedUser === 'User 1' || loggedUser === 'User 2' || loggedUser === 'User 3')) {
+                document.getElementById('loginModal').style.display = 'none';
+                document.getElementById('app').style.display = 'flex';
+                document.getElementById('loggedUser').textContent = loggedUser;
+                document.getElementById('agent').value = loggedUser;
+                document.getElementById('editAgent').value = loggedUser;
+                loadData();
+                updateCurrentTime();
+                setInterval(updateCurrentTime, 60000);
+            }
+        };
+
+        function updateCurrentTime() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent = now.toLocaleString();
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+
+        const form = document.getElementById('customerForm');
+        const editForm = document.getElementById('editForm');
+        const tbody = document.querySelector('#customerTable tbody');
+        const filteredTbody = document.querySelector('#filteredTable tbody');
+        const searchInput = document.getElementById('search');
+        const refreshBtn = document.getElementById('refresh');
+        const exportBtn = document.getElementById('exportCSV');
+        const loading = document.getElementById('loading');
+        const submitBtn = form.querySelector('.submit-btn');
+
+        const totalStat = document.getElementById('totalCustomers');
+        const openStat = document.getElementById('openCustomers');
+        const progressStat = document.getElementById('inProgressCustomers');
+        const closedStat = document.getElementById('closedCustomers');
+
+        const filteredSection = document.getElementById('filteredSection');
+        const filteredTitle = document.getElementById('filteredTitle');
+
+        // Navigation
+        document.querySelectorAll('.menu-item').forEach(item => {
+            item.addEventListener('click', () => {
+                document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
+                item.classList.add('active');
+                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                const pageId = item.getAttribute('data-page');
+                document.getElementById(pageId).classList.add('active');
+                document.getElementById('page-title').textContent = item.textContent.trim();
+                if (pageId === 'customers') loadData();
+                if (pageId === 'dashboard') {
+                    updateCharts();
+                    updateMap();
+                }
+            });
+        });
+
+        // Clickable stats cards - filter table
+        document.querySelectorAll('.stat-card').forEach(card => {
+            card.addEventListener('click', () => {
+                const filter = card.getAttribute('data-filter');
+                let filtered = customers;
+                let title = 'All Customers';
+                if (filter !== 'all') {
+                    filtered = customers.filter(c => c.status === filter);
+                    title = `${filter} Cases`;
+                }
+                showFilteredCustomers(filtered, title);
+            });
+        });
+
+        function showFilteredCustomers(filtered, title) {
+            filteredTitle.textContent = title + ` (${filtered.length})`;
+            filteredTbody.innerHTML = '';
+            filtered.forEach(c => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><span class="customer-name-link" onclick="openEditModal('${c.id}')"><strong>${c.name||''}</strong></span></td>
+                    <td>${c.nic||''}</td>
+                    <td>${c.mobile||''}</td>
+                    <td>${c.location||''}</td>
+                    <td>${c.agent||''}</td>
+                    <td><span class="status-badge ${c.status === 'Open' ? 'status-open' : c.status === 'In Progress' ? 'status-progress' : 'status-closed'}">${c.status||''}</span></td>`;
+                filteredTbody.appendChild(tr);
+            });
+            filteredSection.style.display = 'block';
+            filteredSection.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function exportFilteredCSV() {
+            const rows = document.querySelectorAll('#filteredTable tbody tr');
+            if (rows.length === 0) return alert('No filtered data');
+            let csv = 'Customer Name,NIC Number,Mobile Number,Location,Agent Handled,Status\n';
+            rows.forEach(row => {
+                const cells = row.querySelectorAll('td');
+                csv += Array.from(cells).map(cell => `"${cell.textContent.trim().replace(/"/g, '""')}"`).join(',') + '\n';
+            });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
+            a.download = 'filtered_customers.csv';
+            a.click();
+        }
+
+        function updateStats() {
+            totalStat.textContent = customers.length;
+            openStat.textContent = customers.filter(c => c.status === 'Open').length;
+            progressStat.textContent = customers.filter(c => c.status === 'In Progress').length;
+            closedStat.textContent = customers.filter(c => c.status === 'Closed').length;
+        }
+
+        function updateCharts() {
+            // Same as before
+            const statusCounts = {
+                Open: customers.filter(c => c.status === 'Open').length,
+                'In Progress': customers.filter(c => c.status === 'In Progress').length,
+                Closed: customers.filter(c => c.status === 'Closed').length
+            };
+
+            if (statusChart) statusChart.destroy();
+            statusChart = new Chart(document.getElementById('statusChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(statusCounts),
+                    datasets: [{
+                        data: Object.values(statusCounts),
+                        backgroundColor: ['#27ae60', '#f39c12', '#95a5a6'],
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+
+            const agentCounts = {
+                'User 1': customers.filter(c => c.agent === 'User 1').length,
+                'User 2': customers.filter(c => c.agent === 'User 2').length,
+                'User 3': customers.filter(c => c.agent === 'User 3').length
+            };
+
+            if (agentChart) agentChart.destroy();
+            agentChart = new Chart(document.getElementById('agentChart'), {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(agentCounts),
+                    datasets: [{
+                        label: 'Customers Handled',
+                        data: Object.values(agentCounts),
+                        backgroundColor: '#3498db',
+                    }]
+                },
+                options: { responsive: true, scales: { y: { beginAtZero: true } }, plugins: { legend: { display: false } } }
+            });
+        }
+
+        function updateMap() {
+            if (map) map.remove();
+            map = L.map('map').setView([7.8731, 80.7718], 7);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+            fetch(SRI_LANKA_GEOJSON)
+                .then(r => r.json())
+                .then(geojson => {
+                    const districtCounts = {};
+                    customers.forEach(c => {
+                        const d = c.location || 'Unknown';
+                        districtCounts[d] = (districtCounts[d] || 0) + 1;
+                    });
+
+                    const maxCount = Math.max(...Object.values(districtCounts), 1);
+
+                    L.geoJSON(geojson, {
+                        style: feature => {
+                            const district = feature.properties.DISTRICT || feature.properties.name;
+                            const count = districtCounts[district] || 0;
+                            return {
+                                fillColor: getColor(count / maxCount),
+                                weight: 2,
+                                opacity: 1,
+                                color: 'white',
+                                fillOpacity: 0.7
+                            };
+                        },
+                        onEachFeature: (feature, layer) => {
+                            const district = feature.properties.DISTRICT || feature.properties.name;
+                            const count = districtCounts[district] || 0;
+                            layer.bindPopup(`<strong>${district}</strong><br>Customers: ${count}`);
+                            layer.on('click', () => {
+                                map.fitBounds(layer.getBounds());
+                                if (highlightedLayer) highlightedLayer.setStyle({ weight: 2 });
+                                layer.setStyle({ weight: 5, color: '#3498db' });
+                                highlightedLayer = layer;
+                                const filtered = customers.filter(c => c.location === district);
+                                showFilteredCustomers(filtered, `${district} District Customers`);
+                            });
+                        }
+                    }).addTo(map);
+                });
+        }
+
+        function getColor(ratio) {
+            return ratio > 0.8 ? '#145a32' :
+                   ratio > 0.6 ? '#27ae60' :
+                   ratio > 0.4 ? '#3498db' :
+                   ratio > 0.2 ? '#9b59b6' :
+                   ratio > 0 ? '#e67e22' :
+                   '#ddd';
+        }
+
+        function loadData() {
+            if (!loggedUser) return;
+            loading.style.display = 'block';
+            fetch(`${SCRIPT_URL}?action=getAll`)
+                .then(r => r.json())
+                .then(data => {
+                    customers = data.customers || [];
+                    renderTable();
+                    updateStats();
+                    updateCharts();
+                    updateMap();
+                    lastUpdatedTime = new Date().toLocaleString();
+                    document.getElementById('lastUpdated').textContent = lastUpdatedTime;
+                    loading.style.display = 'none';
+                })
+                .catch(() => {
+                    loading.textContent = 'Error loading data';
+                });
+        }
+
+        function renderTable() {
+            tbody.innerHTML = '';
+            customers.forEach(c => {
+                const tr = document.createElement('tr');
+                const statusClass = c.status === 'Open' ? 'status-open' : c.status === 'In Progress' ? 'status-progress' : 'status-closed';
+                tr.innerHTML = `
+                    <td><span class="customer-name-link" onclick="openEditModal('${c.id}')"><strong>${c.name||''}</strong></span></td>
+                    <td>${c.nic||''}</td>
+                    <td>${c.address||''}</td>
+                    <td>${c.age||''}</td>
+                    <td>${c.mobile||''}</td>
+                    <td>${c.location||''}</td>
+                    <td>${c.remark||''}</td>
+                    <td>${c.agent||''}</td>
+                    <td><span class="status-badge ${statusClass}">${c.status||''}</span></td>
+                    <td>
+                        <button class="edit-btn" onclick="openEditModal('${c.id}')"><i class="fas fa-edit"></i></button>
+                        <button class="delete-btn" onclick="del('${c.id}')"><i class="fas fa-trash"></i></button>
+                    </td>`;
+                tbody.appendChild(tr);
+            });
+            filterTable();
+        }
+
+        function filterTable() {
+            const term = searchInput.value.toLowerCase();
+            tbody.querySelectorAll('tr').forEach(row => {
+                row.style.display = row.textContent.toLowerCase().includes(term) ? '' : 'none';
+            });
+        }
+
+        function exportToCSV() {
+            if (!customers.length) return alert('No data');
+            const h = ['Customer Name','NIC Number','Address','Age','Mobile Number','Location','Remark','Agent Handled','Status'];
+            let csv = h.join(',') + '\n';
+            customers.forEach(c => csv += [c.name,c.nic,c.address,c.age,c.mobile,c.location,c.remark,c.agent,c.status]
+                .map(f => `"${(f+'').replace(/"/g,'""')}"`).join(',') + '\n');
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
+            a.download = 'full_customers.csv';
+            a.click();
+        }
+
+        // Edit Modal
+        function openEditModal(id) {
+            const c = customers.find(x => x.id === id);
+            if (!c) return;
+            document.getElementById('editId').value = c.id;
+            document.getElementById('editName').value = c.name || '';
+            document.getElementById('editNic').value = c.nic || '';
+            document.getElementById('editAddress').value = c.address || '';
+            document.getElementById('editAge').value = c.age || '';
+            document.getElementById('editMobile').value = c.mobile || '';
+            document.getElementById('editLocation').value = c.location || '';
+            document.getElementById('editRemark').value = c.remark || '';
+            document.getElementById('editAgent').value = loggedUser;
+            document.getElementById('editStatus').value = c.status || 'Open';
+            document.getElementById('editModal').style.display = 'flex';
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').style.display = 'none';
+        }
+
+        editForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const id = document.getElementById('editId').value;
+            const cust = {
+                name: document.getElementById('editName').value.trim(),
+                nic: document.getElementById('editNic').value.trim(),
+                address: document.getElementById('editAddress').value.trim(),
+                age: document.getElementById('editAge').value,
+                mobile: document.getElementById('editMobile').value.trim(),
+                location: document.getElementById('editLocation').value,
+                remark: document.getElementById('editRemark').value.trim(),
+                agent: loggedUser,
+                status: document.getElementById('editStatus').value
+            };
+            const payload = {action:'update',id:id,customer:cust};
+            fetch(SCRIPT_URL, {method:'POST', body:JSON.stringify(payload)})
+                .then(() => {
+                    loadData();
+                    closeEditModal();
+                })
+                .catch(() => alert('Update failed'));
+        });
+
+        // Main form submit (same as before)
+        form.addEventListener('submit', e => {
+            e.preventDefault();
+            if (!loggedUser) return alert('Please login');
+            document.getElementById('agent').value = loggedUser;
+            const cust = {
+                name: document.getElementById('name').value.trim(),
+                nic: document.getElementById('nic').value.trim(),
+                address: document.getElementById('address').value.trim(),
+                age: document.getElementById('age').value,
+                mobile: document.getElementById('mobile').value.trim(),
+                location: document.getElementById('location').value,
+                remark: document.getElementById('remark').value.trim(),
+                agent: loggedUser,
+                status: document.getElementById('status').value
+            };
+            if (!cust.name || !cust.mobile || !cust.location) {
+                alert('Please fill required fields: Name, Mobile, Location');
+                return;
+            }
+            const payload = currentId ? {action:'update',id:currentId,customer:cust} : {action:'add',customer:cust};
+            fetch(SCRIPT_URL, {method:'POST', body:JSON.stringify(payload)})
+                .then(() => {
+                    loadData();
+                    form.reset();
+                    document.getElementById('agent').value = loggedUser;
+                    currentId = null;
+                    submitBtn.textContent = 'Add Customer';
+                })
+                .catch(() => alert('Save failed'));
+        });
+
+        window.del = id => {
+            if (confirm('Delete this customer?')) {
+                fetch(SCRIPT_URL, {method:'POST', body:JSON.stringify({action:'delete',id})})
+                    .then(() => loadData())
+                    .catch(() => alert('Delete failed'));
+            }
+        };
+
+        searchInput.addEventListener('input', filterTable);
+        document.querySelector('.search-btn').addEventListener('click', filterTable);
+        refreshBtn.addEventListener('click', loadData);
+        exportBtn.addEventListener('click', exportToCSV);
+
+        if (loggedUser) {
+            document.getElementById('agent').value = loggedUser;
+            document.getElementById('editAgent').value = loggedUser;
+        }
+    </script>
+</body>
+</html>
