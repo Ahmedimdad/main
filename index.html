@@ -42,16 +42,17 @@ canvas{display:block}
 #yay span.h{position:absolute;top:-10%;color:var(--rose);animation:fall linear infinite}
 @keyframes fall{to{transform:translateY(125vh) rotate(40deg)}}
 @media (prefers-reduced-motion:reduce){#yay span.h{animation:none;display:none}}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1s;z-index:9}
 </style>
 </head>
 <body>
 <div id="intro">
   <h1 id="title">Our Museum</h1>
-  <p>Every photo of us, hung on a wall. Every wall has a question.</p>
+  <p>A morning ride through Colombo, then a museum of us.</p>
   <div id="pick" role="group" aria-label="Choose who is walking">
     <button data-n="Me" class="on">I'm him</button><button data-n="Her">I'm her</button>
   </div>
-  <button id="go">Step inside</button>
+  <button id="go">Start the ride</button>
   <p style="font-size:16px;opacity:.6;margin-top:22px">Computer: click the room, move with W A S D or arrows, mouse to look, Shift to run, E to interact.<br>Phone: left stick to walk, drag the right side to look, tap the button that appears to interact.</p>
 </div>
 <div id="vig"></div><div id="prog"></div><div id="toast"></div>
@@ -59,7 +60,7 @@ canvas{display:block}
   <input id="ca" autocomplete="off" placeholder="Write your answer"><p id="cm" style="margin-top:10px"></p>
   <div class="row"><button id="cok">Answer</button><button id="cno">Later</button></div></div></div>
 <div id="yay" hidden><h1 id="yt"></h1><div><p id="ym" style="font-size:26px;margin:0 0 16px;text-shadow:0 2px 12px #000"></p><button id="yclose">Keep walking</button></div></div>
-<div id="who"></div><div id="cap"></div><button id="act"></button>
+<div id="fade"></div><div id="who"></div><div id="cap"></div><button id="act"></button>
 <div id="stick"><div id="knob"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -153,7 +154,7 @@ for (const s of [-1, 1]) {
   box(.08, .16, L - .2, M(0x2a1a12, .4), s * (W / 2 - .04), .08, 0, false);              // skirting
 }
 for (let z = -L / 2 + 3; z < L / 2; z += 5) box(1.2, .03, .12, new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 4.3, 3.4) }), 0, H - .02, z, false);
-scene.add(new THREE.HemisphereLight(lin(0xfff1e6), lin(0x4a3038), .28));
+const hemi = new THREE.HemisphereLight(lin(0xfff1e6), lin(0x4a3038), .28); scene.add(hemi);
 const key = new THREE.SpotLight(lin(0xffe6cc), 1.6, 14, .95, 1, 1); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0005;
 scene.add(key, key.target);
 (function () {   // title on the end wall
@@ -234,7 +235,9 @@ const POSES = {
   give: { shXL: 1.3, shXR: 1.3, shZL: .1, shZR: -.1, elL: .25, elR: .25 },
   kneel: { hy: .5, tx: -.1, thL: 1.45, knL: -1.45, thR: -.15, knR: -1.55, shXL: .7, shXR: 1.75, shZL: .2, elL: 1.4, elR: .35 },
   shy: { shXL: 1.4, shXR: 1.4, shZL: .5, shZR: -.5, elL: 2.1, elR: 2.1 },
-  hug: { tx: -.14, shXL: 1.3, shXR: 1.3, shZL: .55, shZR: -.55, elL: .9, elR: .9 }
+  hug: { tx: -.14, shXL: 1.3, shXR: 1.3, shZL: .55, shZR: -.55, elL: .9, elR: .9 },
+  ride: { hy: .62, tx: -.35, thL: 1.1, thR: 1.1, knL: -1.0, knR: -1.0, shXL: 1.0, shXR: 1.0, shZL: -.05, shZR: .05, elL: .5, elR: .5 },
+  pillion: { hy: .62, tx: -.08, thL: 1.1, thR: 1.1, knL: -1.0, knR: -1.0, shXL: .5, shXR: .5, shZL: .55, shZR: -.55, elL: .9, elR: .9 }
 };
 function makeAvatar(role) {
   const her = role === 'her', root = new THREE.Group(), J = {}, u = root.userData;
@@ -247,7 +250,7 @@ function makeAvatar(role) {
   add(J.hip, cy(.17, .15, .22), her ? cloth : M(0x24262c, .7), 0, .05, 0).scale.z = .7;
   add(J.torso, cy(.21, .17, .6, 20), cloth, 0, .3, 0).scale.z = .66;
   if (!her) { add(J.torso, new THREE.BoxGeometry(.11, .34, .01), white, 0, .4, -.116); add(J.torso, new THREE.BoxGeometry(.034, .3, .012), black, 0, .36, -.122); }
-  else add(J.hip, cy(.18, .34, .95, 28), cloth, 0, -.43, 0).material.side = THREE.DoubleSide;
+  else { u.dress = add(J.hip, cy(.18, .34, .95, 28), cloth, 0, -.43, 0); u.dress.material.side = THREE.DoubleSide; }
   for (const s of [-1, 1]) {
     const n = s < 0 ? 'L' : 'R', th = grp(J.hip, s * .1, -.02, 0), kn = grp(th, 0, -.46, 0);
     if (!her) { add(th, cy(.075, .06, .46), M(0x24262c, .7), 0, -.23, 0); add(kn, cy(.06, .05, .44), M(0x24262c, .7), 0, -.22, 0); add(kn, new THREE.BoxGeometry(.09, .06, .24), dark, 0, -.45, -.06); }
@@ -267,6 +270,9 @@ function makeAvatar(role) {
   const face = add(J.head, new THREE.PlaneGeometry(her ? .3 : .27, her ? .3 : .27), new THREE.MeshStandardMaterial({ transparent: true, roughness: .7, color: 0x999999, alphaTest: .03 }), 0, her ? -.01 : .0, fz);
   face.rotation.y = Math.PI; face.castShadow = false;
   loader.load(FACES[role], t => { t.encoding = THREE.sRGBEncoding; face.material.map = t; face.material.color.set(0xffffff); face.material.needsUpdate = true; });
+  u.helmet = grp(J.head, 0, .01, .02); u.helmet.visible = false;
+  add(u.helmet, new THREE.SphereGeometry(.16, 24, 16), M(0x0a0a0d, .15, .6), 0, 0, 0).scale.set(1.02, 1.1, 1.12);
+  add(u.helmet, new THREE.SphereGeometry(.165, 20, 10, Math.PI * 1.5 - .9, 1.8, .9, 1.0), M(0x111114, .05, .9), 0, 0, 0).scale.set(1.02, 1.1, 1.12);
   u.ring = grp(J.handR, 0, -.07, -.05); u.ring.visible = false;
   add(u.ring, new THREE.BoxGeometry(.075, .045, .075), M(0x6e1426, .9), 0, 0, 0);
   const rg = add(u.ring, new THREE.TorusGeometry(.024, .006, 8, 20), M(0xffd36b, .2, 1), 0, .045, 0); rg.rotation.y = Math.PI / 2;
@@ -338,6 +344,7 @@ function render() {
   $('prog').innerHTML = '&#9829; Letters ' + count() + '/' + MIS.length + (r_ === 'him' ? MIS.map((m, i) => answers[i] ? '<br><small>' + esc(m.q) + ' &rarr; ' + esc(answers[i]) + '</small>' : '').join('') : '');
 }
 function afterAnswer(msgOn) {
+  if (stage === 'ride') return;
   stage = nextM() >= MIS.length ? 'final' : 'q'; render();
   if (stage === 'final') toast(r_ === 'her' ? 'All the letters are read. Walk to the end of the hall, where the flowers are.' : 'She answered every letter. Walk to the end of the hall and kneel for her.', 9000);
   else if (msgOn) toast('Letter ' + count() + ' done. ' + (MIS.length - count()) + ' to go.');
@@ -353,13 +360,14 @@ function openCard(n, q, input, ok, no) {
 }
 const closeCard = () => { modal = false; $('card').hidden = true; };
 function openMission(i) { mode = 'q'; cur = i; tries = 0; openCard('A letter from him (' + (count() + 1) + ' of ' + MIS.length + ')', MIS[i].q, true, 'Send my answer', 'Later'); }
-const NOS = ['Let me think...', 'Are you sure?', 'Try again :)', 'Too slow!', 'Nope!'];
-function dodge() { const b = $('cno'); b.style.transform = 'translate(' + ((Math.random() - .5) * 180) + 'px,' + ((Math.random() - .5) * 140) + 'px)'; b.textContent = NOS[Math.floor(Math.random() * NOS.length)]; }
-$('cno').onmouseenter = () => { if (mode === 'p') dodge(); };
-$('cno').onclick = () => { if (mode === 'p') return dodge(); npc.asked = -1; npc.cool = clock.elapsedTime + 8; closeCard(); };
+const NOC = ['The office? Really?', 'Too boring!', 'Museum, please!', 'Meetings can wait :)', 'Try again']; const NOS = ['Let me think...', 'Are you sure?', 'Try again :)', 'Too slow!', 'Nope!'];
+function dodge() { const b = $('cno'); b.style.transform = 'translate(' + ((Math.random() - .5) * 180) + 'px,' + ((Math.random() - .5) * 140) + 'px)'; const l = mode === 'c' ? NOC : NOS; b.textContent = l[Math.floor(Math.random() * l.length)]; }
+$('cno').onmouseenter = () => { if (mode === 'p' || mode === 'c') dodge(); };
+$('cno').onclick = () => { if (mode === 'p' || mode === 'c') return dodge(); npc.asked = -1; npc.cool = clock.elapsedTime + 8; closeCard(); };
 $('ca').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('cok').click(); });
 $('cok').onclick = () => {
   if (mode === 'l') { closeCard(); return; }
+  if (mode === 'c') { say({ t: 'pick' }); pick(); return; }
   if (mode === 'p') { said = true; say({ t: 'yes' }); sayYes(true); return; }
   const m = MIS[cur], v = $('ca').value.trim();
   if (!v) { $('cm').textContent = 'Write something from your heart.'; return; }
@@ -406,6 +414,7 @@ function onMsg(d) {
   if (d.t === 'ans') { answers[d.i] = String(d.a); drawPlaque(d.i); if (r_ === 'him') toast('Her answer to "' + ((MIS[d.i] || {}).q || '') + '": ' + d.a, 14000); afterAnswer(false); }
   else if (d.t === 'take') { remoteCarry = true; if (r_ === 'her') toast('He opened a letter for you...'); }
   else if (d.t === 'give') { remoteCarry = false; setTimeout(() => openMission(d.i), 700); }
+  else if (d.t === 'pick') pick();
   else if (d.t === 'ask') propose();
   else if (d.t === 'yes') sayYes(false);
   else if (d.t === 'sync') { (d.answers || []).forEach((a, i) => { if (a) { answers[i] = String(a); drawPlaque(i); } }); afterAnswer(false); }
@@ -429,10 +438,7 @@ function startNet() {
 $('go').onclick = () => {
   $('intro').style.display = 'none'; r_ = who === 'Me' ? 'him' : 'her'; o_ = r_ === 'him' ? 'her' : 'him';
   A.him = makeAvatar('him'); A.her = makeAvatar('her'); me = A[r_]; other = A[o_];
-  pl.x = r_ === 'him' ? -.6 : .6; other.position.set(pl.x + (r_ === 'him' ? 1.2 : -1.2), 0, pl.z + .5); me.position.set(pl.x, 0, pl.z);
-  started = true; render(); startNet(); afterAnswer(false);
-  toast(r_ === 'her' ? 'He is walking with you. Each photo has a letter on the table.' : 'She is walking with you. Open the letter on each table and give it to her.', 7000);
-  if (touch) stick.style.display = 'block'; else dom.requestPointerLock();
+  started = true; render(); startNet(); engine(); startRide();
 };
 
 /* ---------- his companion when he is not online ---------- */
@@ -455,6 +461,140 @@ function npcUpdate(dt, t) {
   u.pose = pose;
 }
 
+/* ---------- Colombo ride: Hero Hunk BE0 4472, Galle Road to the museum ---------- */
+const CX = 300, city = new THREE.Group(); city.visible = false; scene.add(city);
+const sun = new THREE.DirectionalLight(lin(0xfff0d8), 2.4); sun.position.set(30, 60, 40); sun.visible = false; scene.add(sun);
+const rnd = (a, b) => a + Math.random() * (b - a);
+function cbox(w, h, d, m, x, y, z) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); city.add(o); return o; }
+const roadC = cv(256, 512, (g, w, h) => { g.fillStyle = '#34343a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * .05})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+  g.fillStyle = '#eee'; for (let y = 0; y < h; y += 128) g.fillRect(w / 2 - 3, y, 6, 64); g.fillRect(5, 0, 5, h); g.fillRect(w - 10, 0, 5, h); });
+const road = new THREE.Mesh(new THREE.PlaneGeometry(9, 272), M(0xffffff, .85, 0, { map: tx(roadC, 1, 34), envMapIntensity: .3 })); road.rotation.x = -Math.PI / 2; road.position.set(CX, .01, -126); city.add(road);
+cbox(200, .1, 330, M(0x9a9488, .95), CX, -.06, -120);
+for (const s of [-1, 1]) cbox(3.2, .18, 272, M(0xb9b2a6, .9), CX + s * 6.1, .05, -126);
+const winT = tx(cv(64, 64, (g) => { g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#5d7385'; g.fillRect(14, 10, 36, 42); g.fillStyle = '#cfd6da'; g.fillRect(31, 10, 3, 42); g.fillRect(14, 29, 36, 3); }));
+const PAL = [0xeadfc8, 0xd9b99b, 0xc9d3c1, 0xe8c9c0, 0xb9c6d4, 0xf0e6d2, 0xd8a85f];
+for (const s of [-1, 1]) for (let z = 8; z > -250;) {
+  const w = rnd(9, 15), h = rnd(10, 30), d = rnd(9, 13), t = winT.clone(); t.needsUpdate = true; t.repeat.set(Math.round(w / 3), Math.round(h / 3.5));
+  cbox(d, h, w, M(PAL[Math.floor(Math.random() * PAL.length)], .85, 0, { map: t, envMapIntensity: .3 }), CX + s * (8 + d / 2), h / 2, z - w / 2);
+  if (Math.random() < .6) cbox(d * .5, .25, 2.2, M([0xc23b2e, 0x2f8a5b, 0x2a6fb5, 0xe3b52a][Math.floor(Math.random() * 4)], .7), CX + s * 7.2, 3.1, z - w / 2);   // shop awning
+  z -= w + rnd(0, 1.5);
+}
+function palm(x, z) {
+  const g = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(.12, .2, 6.5, 8), M(0x6d5236, .9)); tr.position.y = 3.25; tr.rotation.z = rnd(-.08, .08); g.add(tr);
+  const top = new THREE.Group(); top.position.y = 6.4; g.add(top);
+  for (let i = 0; i < 9; i++) { const f = new THREE.Group(); f.rotation.y = i * .7; const l = new THREE.Mesh(new THREE.BoxGeometry(.5, .03, 3.2), M(0x3f7d34, .8)); l.position.z = -1.5; l.rotation.x = .45; f.add(l); top.add(f); }
+  g.position.set(x, 0, z); city.add(g);
+}
+for (let z = 5, i = 0; z > -255; z -= 13, i++) palm(CX + (i % 2 ? 5.3 : -5.3) + rnd(-.3, .3), z);
+for (let z = 0; z > -255; z -= 24) for (const s of [-1, 1]) { cbox(.12, 6.5, .12, M(0x333338, .5, .6), CX + s * 4.7, 3.25, z); cbox(1.1, .12, .3, new THREE.MeshBasicMaterial({ color: lin(0xfff4d6) }), CX + s * 4.2, 6.5, z); }
+(function () {   // Lotus Tower on the skyline, street sign
+  const lt = new THREE.Group(); lt.position.set(CX + 75, 0, -215); city.add(lt);
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 3.2, 125, 16), M(0xd8d4cf, .5, .3)); sh.position.y = 62; lt.add(sh);
+  const bl = new THREE.Mesh(new THREE.SphereGeometry(7, 24, 16), M(0xf2a6c0, .4, .1, { emissive: lin(0xc0407a), emissiveIntensity: .35 })); bl.position.y = 134; bl.scale.y = 1.25; lt.add(bl);
+  const an = new THREE.Mesh(new THREE.CylinderGeometry(.15, .3, 26, 8), M(0xd8d4cf, .4, .5)); an.position.y = 158; lt.add(an);
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1), new THREE.MeshBasicMaterial({ map: tx(cv(320, 100, (g) => { g.fillStyle = '#0f6b4a'; g.fillRect(0, 0, 320, 100); g.fillStyle = '#fff'; g.font = 'bold 40px Arial'; g.textAlign = 'center'; g.fillText('GALLE ROAD', 160, 48); g.font = '24px Arial'; g.fillText('Colombo 03  →', 160, 82); })) }));
+  sg.position.set(CX - 4.4, 4.2, -14); sg.rotation.y = .5; city.add(sg); cbox(.1, 4.2, .1, M(0x333338, .5, .6), CX - 4.4, 2.1, -14.1);
+})();
+const veh = [];
+function wheel_(g, x, z, r = .27) { const w = new THREE.Mesh(new THREE.CylinderGeometry(r, r, .16, 14), M(0x111111, .9)); w.rotation.z = Math.PI / 2; w.position.set(x, r, z); g.add(w); }
+function tuk(col) { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.0, 1.9), M(col, .5, .2)), r = new THREE.Mesh(new THREE.BoxGeometry(1.25, .08, 2.0), M(0x111111, .6)); b.position.y = .85; r.position.y = 1.5; g.add(b, r); wheel_(g, 0, -.8); wheel_(g, -.55, .7); wheel_(g, .55, .7); return g; }
+function bus() { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.6, 10.5), M(0xb3262d, .5, .2)), s = new THREE.Mesh(new THREE.BoxGeometry(2.52, .5, 10.6), M(0xf1e8d6, .6)), w = new THREE.Mesh(new THREE.BoxGeometry(2.52, .8, 9.5), M(0x1a2530, .2, .6));
+  b.position.y = 1.9; s.position.y = 1.4; w.position.y = 2.5; g.add(b, s, w); for (const z of [-3.5, 3.5]) { wheel_(g, -1.2, z, .5); wheel_(g, 1.2, z, .5); } return g; }
+for (let i = 0; i < 6; i++) { const g = i % 3 === 2 ? bus() : tuk([0xe3b52a, 0xc23b2e, 0x2f8a5b, 0x2a6fb5][i % 4]); g.rotation.y = Math.PI; g.position.set(CX + 2.3, 0, -(i * 40 + rnd(0, 15))); city.add(g); veh.push({ g, v: rnd(7, 11) }); }
+(function () {   // the museum at the end of the road
+  const st = M(0xeadfc8, .8), wh = M(0xf6f1e6, .6);
+  cbox(24, .1, 16, M(0xc9bfae, .9), CX, .03, -262); cbox(18, 10, 8, st, CX, 5, -276); cbox(15, .5, 3, st, CX, .25, -270.5); cbox(12, .5, 2, st, CX, .5, -269.5);
+  for (let i = 0; i < 6; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.4, .45, 7.5, 16), wh); c.position.set(CX - 6 + i * 2.4, 4.4, -271.2); city.add(c); }
+  const pd = new THREE.Mesh(new THREE.ConeGeometry(11, 2.6, 4), st); pd.rotation.y = Math.PI / 4; pd.scale.z = .3; pd.position.set(CX, 11.3, -271); city.add(pd);
+  cbox(3, 4.2, .25, M(0x3a2418, .4, .1), CX, 2.1, -272.1);
+  const dl = new THREE.PointLight(lin(0xffc98a), 2.2, 22, 1.4); dl.position.set(CX, 3.4, -268.5); city.add(dl);
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.3), new THREE.MeshBasicMaterial({ map: tx(cv(1024, 190, (g) => { g.fillStyle = '#2a1c14'; g.fillRect(0, 0, 1024, 190); g.strokeStyle = '#c9a45c'; g.lineWidth = 8; g.strokeRect(8, 8, 1008, 174); g.fillStyle = '#e8c97f'; g.font = 'italic 120px Georgia'; g.textAlign = 'center'; g.fillText(CONFIG.title, 512, 136); })) }));
+  sg.position.set(CX, 7.1, -270.6); city.add(sg);
+})();
+const bike = new THREE.Group(), wheels = []; city.add(bike);
+(function () {
+  const blk = M(0x0e0e11, .4, .5), red = M(0xb3141f, .25, .3), chrome = M(0xcfd2d6, .2, 1), tire = M(0x0a0a0a, .9), eng = M(0x55585e, .4, .8);
+  const add = (geo, m, x, y, z, rx = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); bike.add(o); return o; };
+  for (const z of [-.62, .62]) { const w = new THREE.Group(); w.position.set(0, .34, z); bike.add(w);
+    const t = new THREE.Mesh(new THREE.TorusGeometry(.27, .075, 12, 28), tire); t.rotation.y = Math.PI / 2; w.add(t);
+    const rm = new THREE.Mesh(new THREE.TorusGeometry(.22, .015, 8, 24), chrome); rm.rotation.y = Math.PI / 2; w.add(rm);
+    for (let k = 0; k < 6; k++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(.01, .44, .01), chrome); sp.rotation.x = k * Math.PI / 6; w.add(sp); }
+    wheels.push(w); }
+  add(new THREE.SphereGeometry(.2, 16, 12), red, 0, .86, -.28).scale.set(.85, .8, 1.6);
+  add(new THREE.BoxGeometry(.24, .08, .62), blk, 0, .78, .3); add(new THREE.BoxGeometry(.2, .16, .5), red, 0, .76, .68);
+  add(new THREE.BoxGeometry(.3, .32, .5), eng, 0, .42, 0); add(new THREE.CylinderGeometry(.045, .05, .9, 10), chrome, .17, .28, .35, Math.PI / 2);
+  for (const s of [-1, 1]) { add(new THREE.CylinderGeometry(.02, .02, .8, 8), chrome, s * .08, .7, -.56, .17); add(new THREE.SphereGeometry(.04, 8, 8), blk, s * .36, 1.12, -.58); }
+  add(new THREE.CylinderGeometry(.016, .016, .74, 8), blk, 0, 1.12, -.58, 0, Math.PI / 2);
+  add(new THREE.SphereGeometry(.1, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 4, 3.4) }), 0, .98, -.74).scale.z = .7;
+  add(new THREE.BoxGeometry(.12, .05, .04), new THREE.MeshBasicMaterial({ color: new THREE.Color(4, .3, .3) }), 0, .78, .95);
+  const pc = cv(256, 128, (g) => { g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, 256, 128); g.strokeStyle = '#111'; g.lineWidth = 6; g.strokeRect(5, 5, 246, 118); g.fillStyle = '#111'; g.font = 'bold 66px Arial'; g.textAlign = 'center'; g.fillText('BE0 4472', 128, 86); });
+  const plate = add(new THREE.PlaneGeometry(.34, .17), new THREE.MeshStandardMaterial({ map: tx(pc), roughness: .5 }), 0, .6, .97, -.12);
+  for (const s of [-1, 1]) { const dc = add(new THREE.PlaneGeometry(.3, .11), new THREE.MeshBasicMaterial({ map: tx(cv(256, 96, (g) => { g.fillStyle = '#fff'; g.font = 'italic bold 46px Arial'; g.textAlign = 'center'; g.fillText('HERO HUNK', 128, 62); })), transparent: true }), s * .175, .88, -.2); dc.rotation.y = s * Math.PI / 2; }
+})();
+const rd = { s: 'go', v: 0, t: 0, picked: false };
+let AC, eo, eg;
+function engine() { try { AC = new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); eo = AC.createOscillator(); eo.type = 'sawtooth'; eg = AC.createGain(); eg.gain.value = 0; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 320; eo.connect(f); f.connect(eg); eg.connect(AC.destination); eo.start(); } catch (e) { } }
+function setMode(m) {
+  const c = m === 'city'; city.visible = c; sun.visible = c; key.visible = !c; hemi.intensity = c ? .95 : .28; renderer.toneMappingExposure = c ? 1 : 1.2;
+  scene.background = lin(c ? 0xbddcec : 0x120c10); scene.fog = c ? new THREE.Fog(lin(0xe6dccb), 60, 380) : new THREE.Fog(lin(0x120c10), 14, 42); camera.far = c ? 520 : 80; camera.updateProjectionMatrix();
+}
+function setRide(a, on) { const u = a.userData; u.helmet.visible = on; if (u.dress) { u.dress.scale.y = on ? .55 : 1; u.dress.position.y = on ? -.3 : -.43; } }
+function startRide() {
+  stage = 'ride'; setMode('city'); bike.position.set(CX - 2.2, 0, 0); camera.position.set(CX - 1.1, 1.75, 3.9); tl.intensity = 0; glow.visible = false; halo.visible = false;
+  setRide(A.him, true); setRide(A.her, true); A.him.userData.pose = 'ride'; A.her.userData.pose = 'pillion';
+  $('who').textContent = 'Hero Hunk  BE0 4472  \u00b7  Galle Road, Colombo'; toast('Early morning in Colombo. Hold on tight!', 6000);
+}
+function pick() { if (rd.picked) return; rd.picked = true; closeCard(); toast('Her: \u201cThe museum!\u201d He grins and opens the throttle.', 4500); }
+function askRide() {
+  toast('Him: \u201cShall we go to the office, or to the museum?\u201d', 6000);
+  setTimeout(() => { if (rd.picked) return;
+    if (r_ === 'her') { mode = 'c'; openCard('He turns and asks you', 'Shall we go to the office or the museum?', false, 'The museum', 'The office'); }
+    else if (otherLive) toast('Waiting for her to choose...', 30000);
+    else setTimeout(pick, 2200); }, 2600);
+}
+function enterHall() {
+  $('fade').style.opacity = 1;
+  setTimeout(() => {
+    setMode('hall'); stage = 'q'; if (eg) eg.gain.value = 0;
+    pl.x = r_ === 'him' ? -.6 : .6; pl.z = L / 2 - 3.4; yaw = 0; pitch = 0; me.position.set(pl.x, 0, pl.z); other.position.set(pl.x + (r_ === 'him' ? 1.2 : -1.2), 0, pl.z + .5);
+    for (const a of [A.him, A.her]) { setRide(a, false); a.rotation.y = 0; a.userData.pose = 'idle'; a.userData.mvs = 0; a.userData.lx = a.position.x; a.userData.lz = a.position.z; }
+    afterAnswer(false); if (touch) stick.style.display = 'block';
+    toast(r_ === 'her' ? 'He is walking with you. Each photo has a letter on the table.' : 'She is walking with you. Open the letter on each table and give it to her.', 7000);
+    $('who').textContent = 'Walking as ' + r_ + '.'; $('fade').style.opacity = 0;
+  }, 1100);
+}
+function rideTick(dt, t) {
+  const bz = bike.position.z, bx = bike.position.x; rd.t += dt;
+  veh.forEach(o => { o.g.position.z += o.v * dt; if (o.g.position.z > 30) o.g.position.z -= 290; });
+  const cam = (x, y, z, lx, ly, lz, k) => { camera.position.lerp(new THREE.Vector3(x, y, z), k); camera.lookAt(lx, ly, lz); };
+  if (rd.s === 'go' || rd.s === 'ask' || rd.s === 'go2') {
+    let tv = 11, rem = bz + 252;
+    if (rd.s === 'go' && bz < -70) { rd.s = 'ask'; askRide(); }
+    if (rd.s === 'ask') { tv = 2.5; if (rd.picked) rd.s = 'go2'; }
+    if (rd.s === 'go2') tv = rem < .8 ? 0 : Math.min(12, Math.sqrt(7 * Math.max(0, rem)));
+    rd.v += (tv - rd.v) * Math.min(1, dt * 1.6);
+    bike.position.z -= rd.v * dt; bike.position.x = CX - 2.2 + Math.sin(t * .8) * .25 * Math.min(1, rd.v / 6); bike.rotation.z = -Math.cos(t * .8) * .04 * Math.min(1, rd.v / 6);
+    wheels.forEach(w => w.rotation.x -= rd.v * dt / .34);
+    const bob = Math.sin(t * 22) * .004 * rd.v;
+    A.him.position.set(bike.position.x, .22 + bob, bike.position.z + .08); A.her.position.set(bike.position.x, .22 + bob, bike.position.z + .5);
+    A.him.rotation.y = A.her.rotation.y = 0;
+    cam(bike.position.x + 1.1, 1.75 + bob * 2, bike.position.z + 3.9, bike.position.x, 1, bike.position.z - 3, .1);
+    camera.fov = 60 + rd.v * .7; camera.updateProjectionMatrix();
+    if (rd.s === 'go2' && rem < .8 && rd.v < .4) {
+      rd.s = 'off'; rd.t = 0; rd.v = 0; setRide(A.him, false); setRide(A.her, false); A.him.userData.pose = A.her.userData.pose = 'idle';
+      A.him.position.set(bx + 1.1, 0, bz - .2); A.her.position.set(bx + 1.1, 0, bz + .7); toast('We are here. Welcome to the museum.', 4000);
+    }
+  } else {
+    const a = walkTo(A.him, CX - .55, -269.2, 2.2, dt), b = rd.t > .9 ? walkTo(A.her, CX + .55, -269.2, 2.2, dt) : 9;
+    if (rd.s === 'off' && a < .15 && b < .15) { rd.s = 'enter'; setTimeout(enterHall, 900); }
+    if (rd.s === 'enter') { turn(A.him, 0, dt * 5); turn(A.her, 0, dt * 5); }
+    const mx = (A.him.position.x + A.her.position.x) / 2, mz = (A.him.position.z + A.her.position.z) / 2; cam(mx + 1.6, 1.7, mz + 4.5, mx, 1.3, mz - 4, .05);
+    camera.fov = 60; camera.updateProjectionMatrix();
+  }
+  if (eg) { eo.frequency.value = 50 + rd.v * 8; eg.gain.value = rd.s === 'off' || rd.s === 'enter' ? 0 : .04; }
+  animate(A.him, dt); animate(A.her, dt);
+}
+
 /* ---------- main loop ---------- */
 const capEl = $('cap'), clock = new THREE.Clock(), tl = new THREE.PointLight(lin(0xffc27a), 1.4, 6, 1.5), glowC = cv(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 2, 64, 64, 64); r.addColorStop(0, 'rgba(255,200,130,.9)'); r.addColorStop(1, 'rgba(255,200,130,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
 const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(glowC), blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(tl, glow);
@@ -462,7 +602,8 @@ let hintTxt = '';
 function tick() {
   requestAnimationFrame(tick);
   const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
-  if (started) {
+  if (started && stage === 'ride') rideTick(dt, t);
+  else if (started) {
     const lock = modal || frozen;
     const fx = lock ? 0 : (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y;
     const sx = lock ? 0 : (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joy.x;
