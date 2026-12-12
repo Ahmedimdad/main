@@ -1,1030 +1,425 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Imdad test CRM</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            font-family: 'Poppins', sans-serif;
-            background: #f0f2f5;
-            min-height: 100vh;
-            color: #333;
-        }
-        /* Login Modal */
-        #loginModal {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.6);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 1000;
-        }
-        .login-card {
-            background: white;
-            padding: 40px;
-            border-radius: 16px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-            width: 90%;
-            max-width: 400px;
-            text-align: center;
-        }
-        .login-card h2 { margin-bottom: 20px; color: #2c3e50; }
-        .login-card input {
-            width: 100%;
-            padding: 12px;
-            margin-bottom: 15px;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-        }
-        .login-card button {
-            width: 100%;
-            padding: 12px;
-            background: #3498db;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 1.1rem;
-        }
-        .login-card button:hover { background: #2980b9; }
-        .login-note { margin-top: 20px; font-size: 0.9rem; color: #7f8c8d; }
-
-        /* Main Layout */
-        .app-container {
-            display: flex;
-            min-height: 100vh;
-        }
-        .sidebar {
-            width: 260px;
-            background: #2c3e50;
-            color: white;
-            padding: 20px 0;
-            position: fixed;
-            height: 100%;
-            overflow-y: auto;
-            transition: transform 0.3s;
-        }
-        @media (max-width: 768px) {
-            .sidebar { transform: translateX(-100%); }
-            .sidebar.open { transform: translateX(0); }
-            .main-content { margin-left: 0; }
-            .mobile-menu-btn { display: block; }
-        }
-        .mobile-menu-btn {
-            display: none;
-            position: fixed;
-            top: 20px;
-            left: 20px;
-            z-index: 999;
-            background: #3498db;
-            color: white;
-            padding: 10px;
-            border-radius: 8px;
-            cursor: pointer;
-        }
-        .sidebar-header {
-            padding: 20px;
-            text-align: center;
-            border-bottom: 1px solid #34495e;
-        }
-        .sidebar-header h2 {
-            font-size: 1.6rem;
-        }
-        .logout-btn {
-            margin: 20px;
-            padding: 10px;
-            background: #e74c3c;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            width: calc(100% - 40px);
-        }
-        .sidebar-menu {
-            margin-top: 30px;
-        }
-        .menu-item {
-            padding: 15px 30px;
-            display: flex;
-            align-items: center;
-            cursor: pointer;
-            transition: background 0.3s;
-        }
-        .menu-item i { margin-right: 15px; font-size: 1.2rem; }
-        .menu-item:hover, .menu-item.active {
-            background: #3498db;
-        }
-        .main-content {
-            margin-left: 260px;
-            flex: 1;
-            padding: 30px;
-            transition: margin 0.3s;
-        }
-        @media (max-width: 768px) {
-            .main-content { margin-left: 0; padding: 70px 20px 20px; }
-        }
-        .top-bar {
-            background: white;
-            padding: 20px;
-            border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-            margin-bottom: 30px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-        .top-bar h1 {
-            font-size: 2rem;
-            color: #2c3e50;
-        }
-        .user-info {
-            font-size: 1rem;
-            color: #7f8c8d;
-        }
-        .time-info {
-            font-size: 1rem;
-            color: #7f8c8d;
-            text-align: right;
-        }
-        .page { display: none; }
-        .page.active { display: block; }
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 25px;
-            margin-bottom: 40px;
-        }
-        .stat-card {
-            background: white;
-            padding: 25px;
-            border-radius: 12px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
-            text-align: center;
-            cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-        .stat-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 15px 30px rgba(0,0,0,0.15);
-        }
-        .stat-card i { font-size: 3rem; margin-bottom: 15px; color: #3498db; }
-        .stat-card h3 { font-size: 2.5rem; margin-bottom: 10px; }
-        .stat-card p { color: #7f8c8d; font-size: 1.1rem; }
-        .charts-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
-            gap: 30px;
-            margin-bottom: 40px;
-        }
-        .chart-card {
-            background: white;
-            padding: 30px;
-            border-radius: 12px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
-        }
-        .chart-card h3 {
-            margin-bottom: 20px;
-            text-align: center;
-            color: #2c3e50;
-        }
-        #map { height: 500px; border-radius: 12px; margin-bottom: 40px; }
-        .filtered-customers {
-            background: white;
-            padding: 30px;
-            border-radius: 12px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
-        }
-        .filtered-customers h3 { margin-bottom: 20px; color: #2c3e50; display: flex; justify-content: space-between; align-items: center; }
-        .download-filtered {
-            background: #27ae60;
-            color: white;
-            padding: 8px 16px;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-        th {
-            background: #3498db;
-            color: white;
-            padding: 15px;
-            text-align: left;
-        }
-        td { padding: 15px; border-bottom: 1px solid #eee; }
-        tr:hover { background: #f8fbff; }
-        .customer-name-link {
-            color: #3498db;
-            cursor: pointer;
-            font-weight: 600;
-        }
-        .customer-name-link:hover { text-decoration: underline; }
-        .status-badge {
-            padding: 6px 12px;
-            border-radius: 20px;
-            color: white;
-            font-weight: 600;
-            font-size: 0.9rem;
-        }
-        .status-open { background: #27ae60; }
-        .status-progress { background: #f39c12; }
-        .status-closed { background: #95a5a6; }
-        /* Edit Modal */
-        #editModal {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.6);
-            display: none;
-            align-items: center;
-            justify-content: center;
-            z-index: 1000;
-        }
-        .edit-card {
-            background: white;
-            padding: 30px;
-            border-radius: 16px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-            width: 90%;
-            max-width: 600px;
-            max-height: 90vh;
-            overflow-y: auto;
-        }
-        .edit-card h2 { margin-bottom: 20px; color: #2c3e50; text-align: center; }
-        .edit-form {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 20px;
-        }
-        .edit-form button {
-            grid-column: span 2;
-            background: #3498db;
-            color: white;
-            padding: 12px;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 1.1rem;
-        }
-        .close-modal {
-            background: #e74c3c;
-            margin-left: 10px;
-        }
-        .customers-grid {
-            display: grid;
-            grid-template-columns: 1fr 2fr;
-            gap: 30px;
-        }
-        @media (max-width: 1024px) {
-            .customers-grid, .charts-grid { grid-template-columns: 1fr; }
-        }
-        .form-card, .table-card {
-            background: white;
-            padding: 30px;
-            border-radius: 12px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
-        }
-        .form-card h2, .table-card h2 {
-            margin-bottom: 25px;
-            color: #2c3e50;
-            font-size: 1.8rem;
-        }
-        form {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 20px;
-        }
-        label { font-weight: 600; color: #34495e; margin-bottom: 8px; display: block; }
-        input, textarea, select {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            font-size: 1rem;
-        }
-        input:focus, textarea:focus, select:focus {
-            outline: none;
-            border-color: #3498db;
-            box-shadow: 0 0 0 3px rgba(52,152,219,0.2);
-        }
-        #agent { background: #f8fbff; }
-        .submit-btn {
-            grid-column: span 2;
-            background: #3498db;
-            color: white;
-            padding: 15px;
-            font-size: 1.1rem;
-            font-weight: 600;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-        }
-        .submit-btn:hover { background: #2980b9; }
-        .search-container {
-            display: flex;
-            margin-bottom: 20px;
-        }
-        #search {
-            flex: 1;
-            padding: 12px;
-            border: 1px solid #ddd;
-            border-radius: 8px 0 0 8px;
-        }
-        .search-btn {
-            background: #3498db;
-            color: white;
-            padding: 12px 20px;
-            border: none;
-            border-radius: 0 8px 8px 0;
-            cursor: pointer;
-        }
-        .table-controls {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 20px;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-        .table-controls button {
-            padding: 12px 20px;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 600;
-        }
-        #refresh { background: #f39c12; color: white; }
-        #refresh:hover { background: #e67e22; }
-        #exportCSV { background: #27ae60; color: white; }
-        #exportCSV:hover { background: #219a52; }
-        .loading { text-align: center; padding: 50px; font-size: 1.2rem; color: #7f8c8d; }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Our Museum</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#1b1418;--paper:#f3e9e4;--rose:#c9566b}
+  html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;font-family:'Cormorant Garamond',Georgia,serif;color:var(--paper)}
+  canvas{display:block}
+  #intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 40%,#3a2230,var(--ink));text-align:center;padding:24px;z-index:5}
+  #intro h1{font-size:clamp(40px,9vw,84px);font-weight:500;font-style:italic;margin:0 0 8px}
+  #intro p{font-size:20px;margin:6px 0;opacity:.85}
+  #pick{display:flex;gap:12px;margin:22px 0}
+  #pick button,#go{font:inherit;font-size:22px;color:var(--paper);background:transparent;border:1.5px solid var(--paper);
+    padding:10px 26px;border-radius:40px;cursor:pointer}
+  #pick button.on{background:var(--rose);border-color:var(--rose)}
+  #go{background:var(--paper);color:var(--ink)}
+  #go:focus-visible,#pick button:focus-visible{outline:3px solid var(--rose);outline-offset:3px}
+  #cap{position:fixed;left:50%;bottom:7%;transform:translateX(-50%);max-width:80vw;text-align:center;font-size:24px;
+    font-style:italic;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .3s;pointer-events:none}
+  #who{position:fixed;top:12px;left:14px;font-size:18px;opacity:.8}
+  #stick{position:fixed;left:24px;bottom:24px;width:110px;height:110px;border-radius:50%;border:2px solid #fff6;display:none;touch-action:none}
+  #knob{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:#fff8}
+  #prog{position:fixed;top:12px;right:14px;max-width:min(300px,60vw);text-align:right;font-size:18px;opacity:.9;text-shadow:0 1px 6px #000}
+  #prog small{font-size:14px;opacity:.85}
+  #toast{position:fixed;top:48px;left:50%;transform:translateX(-50%);max-width:86vw;text-align:center;font-size:21px;background:#000a;
+    padding:8px 18px;border-radius:14px;opacity:0;transition:opacity .4s;pointer-events:none}
+  #card,#yay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000b;z-index:6;padding:16px}
+  #card[hidden],#yay[hidden]{display:none}
+  .box{background:var(--ink);border:1.5px solid var(--rose);border-radius:20px;padding:26px;max-width:460px;width:100%;text-align:center}
+  .box h2{font-weight:500;font-style:italic;font-size:32px;margin:8px 0 16px}
+  .box p{margin:0;opacity:.8;font-size:18px}
+  #ca{width:100%;box-sizing:border-box;font:inherit;font-size:22px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--paper);background:#0003;color:var(--paper)}
+  .row{display:flex;gap:12px;justify-content:center;margin-top:18px;position:relative}
+  .row button,#yclose{font:inherit;font-size:22px;color:var(--paper);background:transparent;border:1.5px solid var(--paper);padding:8px 22px;border-radius:40px;cursor:pointer;transition:transform .2s}
+  #cok{background:var(--rose);border-color:var(--rose)}
+  #yay{flex-direction:column;overflow:hidden;text-align:center;background:radial-gradient(circle,#5a2036,#1b1418)}
+  #yay h1{font-size:clamp(40px,10vw,90px);font-style:italic;font-weight:500;margin:0 0 14px;position:relative}
+  #yay span.h{position:absolute;top:-10%;color:var(--rose);animation:fall linear infinite}
+  @keyframes fall{to{transform:translateY(125vh) rotate(40deg)}}
+</style>
 </head>
 <body>
-    <!-- Login Modal -->
-    <div id="loginModal">
-        <div class="login-card">
-            <h2>Welcome to Imdad test CRM</h2>
-            <input type="text" id="username" placeholder="Username (User 1, User 2, or User 3)" required>
-            <input type="password" id="password" placeholder="Password" required>
-            <button onclick="login()">Login</button>
-            <p class="login-note">Default password: User@123<br>Use User 1, User 2, or User 3 as username</p>
-        </div>
-    </div>
+<div id="intro">
+  <h1 id="title">Our Museum</h1>
+  <p>Every photo of us, hung on a wall.</p>
+  <div id="pick" role="group" aria-label="Choose who is walking">
+    <button data-n="Me" class="on">I'm him</button><button data-n="Her">I'm her</button>
+  </div>
+  <button id="go">Step inside</button>
+  <p style="font-size:16px;opacity:.6;margin-top:22px">Computer: click the room, move with W A S D or arrows, mouse to look, Shift to run.<br>Phone: left stick to walk, drag the right side to look.</p>
+</div>
+<div id="prog"></div><div id="toast"></div>
+<div id="card" hidden><div class="box"><p id="cn"></p><h2 id="cq"></h2>
+  <input id="ca" autocomplete="off" placeholder="Type your answer"><p id="cm" style="margin-top:10px"></p>
+  <div class="row"><button id="cok">Answer</button><button id="cno">Later</button></div></div></div>
+<div id="yay" hidden><h1 id="yt"></h1><p id="ym" style="font-size:24px;position:relative"></p>
+  <button id="yclose" style="margin-top:22px;position:relative">Keep walking</button></div>
+<div id="who"></div><div id="cap"></div>
+<div id="stick"><div id="knob"></div></div>
 
-    <!-- Edit Modal -->
-    <div id="editModal">
-        <div class="edit-card">
-            <h2>Edit Customer</h2>
-            <form id="editForm">
-                <input type="hidden" id="editId">
-                <div class="edit-form">
-                    <div><label>Customer Name *</label><input type="text" id="editName" required></div>
-                    <div><label>NIC Number</label><input type="text" id="editNic"></div>
-                    <div><label>Address</label><textarea id="editAddress" rows="3"></textarea></div>
-                    <div><label>Age</label><input type="number" id="editAge" min="1"></div>
-                    <div><label>Mobile Number *</label><input type="tel" id="editMobile" required></div>
-                    <div><label>Location (District) *</label>
-                        <select id="editLocation" required>
-                            <option value="">Select District</option>
-                            <option value="Ampara">Ampara</option>
-                            <option value="Anuradhapura">Anuradhapura</option>
-                            <option value="Badulla">Badulla</option>
-                            <option value="Batticaloa">Batticaloa</option>
-                            <option value="Colombo">Colombo</option>
-                            <option value="Galle">Galle</option>
-                            <option value="Gampaha">Gampaha</option>
-                            <option value="Hambantota">Hambantota</option>
-                            <option value="Jaffna">Jaffna</option>
-                            <option value="Kalutara">Kalutara</option>
-                            <option value="Kandy">Kandy</option>
-                            <option value="Kegalle">Kegalle</option>
-                            <option value="Kilinochchi">Kilinochchi</option>
-                            <option value="Kurunegala">Kurunegala</option>
-                            <option value="Mannar">Mannar</option>
-                            <option value="Matale">Matale</option>
-                            <option value="Matara">Matara</option>
-                            <option value="Monaragala">Monaragala</option>
-                            <option value="Mullaitivu">Mullaitivu</option>
-                            <option value="Nuwara Eliya">Nuwara Eliya</option>
-                            <option value="Polonnaruwa">Polonnaruwa</option>
-                            <option value="Puttalam">Puttalam</option>
-                            <option value="Ratnapura">Ratnapura</option>
-                            <option value="Trincomalee">Trincomalee</option>
-                            <option value="Vavuniya">Vavuniya</option>
-                        </select>
-                    </div>
-                    <div><label>Remark</label><textarea id="editRemark" rows="3"></textarea></div>
-                    <div><label>Agent Handled</label><input type="text" id="editAgent" readonly></div>
-                    <div><label>Status</label>
-                        <select id="editStatus">
-                            <option value="Open">Open</option>
-                            <option value="In Progress">In Progress</option>
-                            <option value="Closed">Closed</option>
-                        </select>
-                    </div>
-                    <button type="submit">Save Changes</button>
-                    <button type="button" class="close-modal" onclick="closeEditModal()">Cancel</button>
-                </div>
-            </form>
-        </div>
-    </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+/* ============ EDIT THIS PART ============ */
+const CONFIG = {
+  title: "Our Museum",
+  // EASIEST: upload photos named 1.jpg, 2.jpg, 3.jpg... into a "photos" folder,
+  // then set count to how many you uploaded (captions are optional, in order).
+  count: 0,
+  captions: [],
+  // Secret word that joins the two of you. Change it to something only you know.
+  room: "change-this-secret-word",
+  // Missions for HER. Walk into each glowing ? orb to answer.
+  // a: leave "" to accept any answer (heartfelt questions), or put the right answer(s) separated by | to make it a quiz, e.g. "2023|march 2023".
+  // hint: shown after a wrong try. His screen shows her answers live.
+  missions: [
+    { q: "When was our first kiss?", a: "", hint: "" },
+    { q: "Why do you love me?", a: "" },
+    { q: "What was your first impression of me?", a: "" },
+    { q: "What is your favourite memory of us?", a: "" },
+    { q: "Where do you see us in five years?", a: "" }
+  ],
+  finalQuestion: "Will you marry me?",
+  yesMessage: "I love you. Forever starts now.",
+  // Square-ish close-up face photos (optional). Shown on the avatar's head.
+  faces: { him: "faces/him.jpg", her: "faces/her.jpg" },
+  // Optional realistic 3D models (.glb) made with an avatar maker. Leave "" to use the simple figure.
+  avatars: { him: "", her: "" },
+  // OR list photos one by one below (Drive or file). Ignored when count is above 0.
+  photos: [
+    // Google Drive: { drive: "FILE_ID", caption: "Paris, 2024" }
+    // Files inside this repo: { file: "photos/01.jpg", caption: "Our first trip" }
+    // Leave empty braces to see placeholders:
+    { caption: "Our first photo" },
+    { caption: "Our favourite day" },
+    { caption: "Somewhere beautiful" },
+    { caption: "Us, being silly" },
+    { caption: "Golden hour" },
+    { caption: "Another memory" }
+  ]
+};
+/* ======================================== */
 
-    <!-- Main App -->
-    <div class="app-container" id="app" style="display:none;">
-        <div class="mobile-menu-btn" onclick="toggleSidebar()">
-            <i class="fas fa-bars"></i>
-        </div>
-        <div class="sidebar" id="sidebar">
-            <div class="sidebar-header">
-                <h2>Imdad test CRM</h2>
-            </div>
-            <button class="logout-btn" onclick="logout()">Logout</button>
-            <div class="sidebar-menu">
-                <div class="menu-item active" data-page="dashboard">
-                    <i class="fas fa-tachometer-alt"></i> Dashboard
-                </div>
-                <div class="menu-item" data-page="customers">
-                    <i class="fas fa-users"></i> Customers
-                </div>
-            </div>
-        </div>
+document.getElementById('title').textContent = CONFIG.title;
+document.title = CONFIG.title;
+let who = "Me";
+document.querySelectorAll('#pick button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#pick button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); who = b.dataset.n;
+});
 
-        <div class="main-content">
-            <div class="top-bar">
-                <h1 id="page-title">Dashboard</h1>
-                <div>
-                    <div class="user-info">Logged in as: <strong id="loggedUser"></strong></div>
-                    <div class="time-info">Current time: <span id="currentTime"></span><br>Last updated: <span id="lastUpdated">-</span></div>
-                </div>
-            </div>
+const P = CONFIG.count
+  ? Array.from({ length: CONFIG.count }, (_, i) => ({ file: `photos/${i + 1}.jpg`, caption: (CONFIG.captions || [])[i] || '' }))
+  : CONFIG.photos, W = 10, H = 4.2, GAP = 4.6;
+const per = Math.ceil(P.length / 2), L = per * GAP + 6;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1b1418);
+scene.fog = new THREE.Fog(0x1b1418, 12, 34);
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 80);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
 
-            <!-- Dashboard Page -->
-            <div id="dashboard" class="page active">
-                <div class="stats-grid">
-                    <div class="stat-card" data-filter="all">
-                        <i class="fas fa-users"></i>
-                        <h3 id="totalCustomers">0</h3>
-                        <p>Total Customers</p>
-                    </div>
-                    <div class="stat-card" data-filter="Open">
-                        <i class="fas fa-check-circle"></i>
-                        <h3 id="openCustomers">0</h3>
-                        <p>Open Cases</p>
-                    </div>
-                    <div class="stat-card" data-filter="In Progress">
-                        <i class="fas fa-clock"></i>
-                        <h3 id="inProgressCustomers">0</h3>
-                        <p>In Progress</p>
-                    </div>
-                    <div class="stat-card" data-filter="Closed">
-                        <i class="fas fa-times-circle"></i>
-                        <h3 id="closedCustomers">0</h3>
-                        <p>Closed Cases</p>
-                    </div>
-                </div>
+/* room */
+const mat = (c, r = .9) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+function box(w, h, d, m, x, y, z) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); scene.add(o); return o; }
+box(W, .1, L, mat(0x6b4a3a, .5), 0, -.05, 0);               // floor
+box(2, .02, L - 1, mat(0x8e2f47, 1), 0, .01, 0);            // rug
+box(W, .1, L, mat(0xeee6df), 0, H + .05, 0);                // ceiling
+box(.1, H, L, mat(0xe7dcd5), -W / 2 - .05, H / 2, 0);       // left wall
+box(.1, H, L, mat(0xe7dcd5), W / 2 + .05, H / 2, 0);        // right wall
+box(W, H, .1, mat(0x4a2535), 0, H / 2, -L / 2 - .05);       // end wall
+box(W, H, .1, mat(0xe7dcd5), 0, H / 2, L / 2 + .05);        // start wall
+for (let z = -L / 2 + 6; z < L / 2 - 3; z += 9) {          // benches
+  box(2.2, .45, .7, mat(0x2b1d22), 0, .25, z);
+}
+scene.add(new THREE.HemisphereLight(0xfff1e6, 0x4a3038, .9));
+for (let z = -L / 2 + 4; z < L / 2; z += 9) {
+  const l = new THREE.PointLight(0xffe2c4, .9, 16); l.position.set(0, H - .5, z); scene.add(l);
+}
 
-                <div class="charts-grid">
-                    <div class="chart-card">
-                        <h3>Status Distribution</h3>
-                        <canvas id="statusChart"></canvas>
-                    </div>
-                    <div class="chart-card">
-                        <h3>Customers per Agent</h3>
-                        <canvas id="agentChart"></canvas>
-                    </div>
-                </div>
+/* title on the end wall */
+(function () {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
+  const g = c.getContext('2d'); g.fillStyle = '#4a2535'; g.fillRect(0, 0, 1024, 256);
+  g.fillStyle = '#f3e9e4'; g.font = 'italic 110px Georgia,serif'; g.textAlign = 'center';
+  g.fillText(CONFIG.title, 512, 160);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.5), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
+  m.position.set(0, 2.6, -L / 2 + .01); scene.add(m);
+})();
 
-                <div class="chart-card">
-                    <h3>Sri Lanka Customer Distribution (Click district to filter & zoom)</h3>
-                    <div id="map"></div>
-                </div>
+/* photos */
+const frames = [];
+function placeholder(i) {
+  const c = document.createElement('canvas'); c.width = 640; c.height = 480;
+  const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 640, 480);
+  gr.addColorStop(0, `hsl(${(i * 47) % 360},45%,60%)`); gr.addColorStop(1, `hsl(${(i * 47 + 60) % 360},50%,35%)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 640, 480);
+  g.fillStyle = '#fff'; g.font = '120px Georgia'; g.textAlign = 'center'; g.fillText('♥ ' + (i + 1), 320, 280);
+  return new THREE.CanvasTexture(c);
+}
+function setSize(f, a) {
+  let h = 2.5, w = h * a; if (w > 3.8) { w = 3.8; h = w / a; }
+  f.pic.scale.set(w, h, 1); f.rim.scale.set(w + .24, h + .24, 1);
+}
+const loader = new THREE.TextureLoader(); loader.setCrossOrigin('anonymous');
+function urls(p) {
+  if (p.file) return [p.file];
+  if (p.drive) return [`https://lh3.googleusercontent.com/d/${p.drive}=w1920`, `https://drive.google.com/thumbnail?id=${p.drive}&sz=w1920`];
+  return [];
+}
+function load(f, list, i) {
+  if (!list.length) { const t = placeholder(i); f.pic.material.map = t; f.pic.material.needsUpdate = true; setSize(f, 4 / 3); return; }
+  loader.load(list[0], t => {
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    f.pic.material.map = t; f.pic.material.needsUpdate = true; setSize(f, t.image.width / t.image.height);
+  }, undefined, () => load(f, list.slice(1), i));
+}
+P.forEach((p, i) => {
+  const left = i % 2 === 0, k = Math.floor(i / 2);
+  const g = new THREE.Group();
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(1, 1, .08), mat(0x2a1a14, .4));
+  const pic = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  pic.position.z = .045; g.add(rim, pic);
+  g.position.set(left ? -W / 2 + .05 : W / 2 - .05, 2, L / 2 - 5 - k * GAP);
+  g.rotation.y = left ? Math.PI / 2 : -Math.PI / 2;
+  scene.add(g);
+  const f = { g, pic, rim, cap: p.caption || '' }; frames.push(f);
+  setSize(f, 4 / 3); load(f, urls(p), i);
+});
 
-                <div class="filtered-customers" id="filteredSection" style="display:none;">
-                    <h3 id="filteredTitle">Filtered Customers</h3>
-                    <button class="download-filtered" onclick="exportFilteredCSV()">Download Filtered List</button>
-                    <table id="filteredTable">
-                        <thead>
-                            <tr>
-                                <th>Customer Name</th>
-                                <th>NIC Number</th>
-                                <th>Mobile Number</th>
-                                <th>Location</th>
-                                <th>Agent Handled</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
-            </div>
+/* controls */
+const keys = {}; let yaw = 0, pitch = 0, started = false;
+addEventListener('keydown', e => keys[e.code] = true);
+addEventListener('keyup', e => keys[e.code] = false);
+const dom = renderer.domElement, touch = 'ontouchstart' in window;
+dom.addEventListener('click', () => { if (started && !touch) dom.requestPointerLock(); });
+document.addEventListener('mousemove', e => {
+  if (document.pointerLockElement !== dom) return;
+  yaw -= e.movementX * .0022; pitch = Math.max(-1.2, Math.min(1.2, pitch - e.movementY * .0022));
+});
+let joy = { x: 0, y: 0 }, joyId = null, lookId = null, lastX = 0, lastY = 0;
+const stick = document.getElementById('stick'), knob = document.getElementById('knob');
+function sr() { return stick.getBoundingClientRect(); }
+addEventListener('touchstart', e => {
+  if (!started) return;
+  for (const t of e.changedTouches) {
+    const r = sr();
+    if (t.clientX < innerWidth / 2 && t.clientY > innerHeight / 2 - 20 && joyId === null) joyId = t.identifier;
+    else if (t.clientX >= innerWidth / 2 && lookId === null) { lookId = t.identifier; lastX = t.clientX; lastY = t.clientY; }
+  }
+}, { passive: false });
+addEventListener('touchmove', e => {
+  if (!started) return; e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyId) {
+      const r = sr(), cx = r.left + 55, cy = r.top + 55;
+      let dx = (t.clientX - cx) / 55, dy = (t.clientY - cy) / 55, m = Math.hypot(dx, dy);
+      if (m > 1) { dx /= m; dy /= m; }
+      joy = { x: dx, y: dy }; knob.style.transform = `translate(${dx * 35}px,${dy * 35}px)`;
+    } else if (t.identifier === lookId) {
+      yaw -= (t.clientX - lastX) * .005; pitch = Math.max(-1.2, Math.min(1.2, pitch - (t.clientY - lastY) * .005));
+      lastX = t.clientX; lastY = t.clientY;
+    }
+  }
+}, { passive: false });
+addEventListener('touchend', e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyId) { joyId = null; joy = { x: 0, y: 0 }; knob.style.transform = ''; }
+    if (t.identifier === lookId) lookId = null;
+  }
+});
+document.getElementById('go').onclick = () => {
+  document.getElementById('intro').style.display = 'none';
+  document.getElementById('who').textContent = who === 'Me' ? 'Walking as: him' : 'Walking as: her';
+  started = true; startNet();
+  if (touch) stick.style.display = 'block'; else dom.requestPointerLock();
+};
 
-            <!-- Customers Page -->
-            <div id="customers" class="page">
-                <div class="customers-grid">
-                    <div class="form-card">
-                        <h2>Add / Update Customer</h2>
-                        <form id="customerForm">
-                            <div><label for="name">Customer Name *</label><input type="text" id="name" required></div>
-                            <div><label for="nic">NIC Number</label><input type="text" id="nic"></div>
-                            <div><label for="address">Address</label><textarea id="address" rows="3"></textarea></div>
-                            <div><label for="age">Age</label><input type="number" id="age" min="1"></div>
-                            <div><label for="mobile">Mobile Number *</label><input type="tel" id="mobile" required></div>
-                            <div><label for="location">Location (District) *</label>
-                                <select id="location" required>
-                                    <option value="">Select District</option>
-                                    <option value="Ampara">Ampara</option>
-                                    <option value="Anuradhapura">Anuradhapura</option>
-                                    <option value="Badulla">Badulla</option>
-                                    <option value="Batticaloa">Batticaloa</option>
-                                    <option value="Colombo">Colombo</option>
-                                    <option value="Galle">Galle</option>
-                                    <option value="Gampaha">Gampaha</option>
-                                    <option value="Hambantota">Hambantota</option>
-                                    <option value="Jaffna">Jaffna</option>
-                                    <option value="Kalutara">Kalutara</option>
-                                    <option value="Kandy">Kandy</option>
-                                    <option value="Kegalle">Kegalle</option>
-                                    <option value="Kilinochchi">Kilinochchi</option>
-                                    <option value="Kurunegala">Kurunegala</option>
-                                    <option value="Mannar">Mannar</option>
-                                    <option value="Matale">Matale</option>
-                                    <option value="Matara">Matara</option>
-                                    <option value="Monaragala">Monaragala</option>
-                                    <option value="Mullaitivu">Mullaitivu</option>
-                                    <option value="Nuwara Eliya">Nuwara Eliya</option>
-                                    <option value="Polonnaruwa">Polonnaruwa</option>
-                                    <option value="Puttalam">Puttalam</option>
-                                    <option value="Ratnapura">Ratnapura</option>
-                                    <option value="Trincomalee">Trincomalee</option>
-                                    <option value="Vavuniya">Vavuniya</option>
-                                </select>
-                            </div>
-                            <div><label for="remark">Remark</label><textarea id="remark" rows="3"></textarea></div>
-                            <div><label for="agent">Agent Handled (Auto)</label><input type="text" id="agent" readonly></div>
-                            <div><label for="status">Status</label>
-                                <select id="status">
-                                    <option value="Open">Open</option>
-                                    <option value="In Progress">In Progress</option>
-                                    <option value="Closed">Closed</option>
-                                </select>
-                            </div>
-                            <button type="submit" class="submit-btn">Add Customer</button>
-                        </form>
-                    </div>
+/* ===== avatars, third-person camera, live partner ===== */
+const LOOKS = { him: { shirt: 0x2f4a73, name: 'Him' }, her: { shirt: 0xc9566b, name: 'Her' } };
+const gltfLoader = THREE.GLTFLoader ? new THREE.GLTFLoader() : null;
+function smiley() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#e0b08c'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#2a1a14';
+  g.beginPath(); g.arc(44, 54, 7, 0, 7); g.fill(); g.beginPath(); g.arc(84, 54, 7, 0, 7); g.fill();
+  g.lineWidth = 6; g.strokeStyle = '#2a1a14'; g.beginPath(); g.arc(64, 74, 26, .2, Math.PI - .2); g.stroke();
+  return new THREE.CanvasTexture(c);
+}
+function makeAvatar(role) {
+  const K = LOOKS[role], root = new THREE.Group(), proc = new THREE.Group(), legs = [];
+  const skin = mat(0xe0b08c, .8), cloth = mat(K.shirt, .8), pants = mat(0x2a2a33, .9);
+  const part = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); proc.add(o); return o; };
+  part(new THREE.CylinderGeometry(.2, .24, .7, 16), cloth, 0, 1.05, 0);
+  for (const sd of [-1, 1]) {
+    part(new THREE.CylinderGeometry(.06, .06, .6, 10), cloth, sd * .3, 1.05, 0);
+    legs.push(part(new THREE.CylinderGeometry(.08, .08, .7, 10).translate(0, -.35, 0), pants, sd * .11, .7, 0));
+  }
+  part(new THREE.SphereGeometry(.17, 24, 16), skin, 0, 1.62, 0).scale.z = .55;
+  const face = part(new THREE.CircleGeometry(.16, 32), new THREE.MeshBasicMaterial({ map: smiley() }), 0, 1.62, -.1);
+  face.rotation.y = Math.PI;
+  const fp = (CONFIG.faces || {})[role];
+  if (fp) loader.load(fp, t => { face.material.map = t; face.material.needsUpdate = true; });
+  root.add(proc);
+  const ap = (CONFIG.avatars || {})[role];
+  if (ap && gltfLoader) gltfLoader.load(ap, gl => {
+    const m = gl.scene, b = new THREE.Box3().setFromObject(m), k = 1.7 / (b.max.y - b.min.y);
+    m.scale.setScalar(k); m.position.y = -b.min.y * k; m.rotation.y = Math.PI;
+    proc.visible = false; legs.length = 0; root.add(m);
+  });
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#0008'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#fff'; g.font = '40px Georgia'; g.textAlign = 'center'; g.fillText(K.name, 128, 46);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
+  sp.scale.set(.8, .2, 1); sp.position.y = 2.05; root.add(sp);
+  root.userData.legs = legs; scene.add(root); return root;
+}
+const pl = { x: 0, z: L / 2 - 3.8 };
+let meAv = null, otherAv = null, tgt = null, conn = null, peer = null, walk = 0, rWalk = 0, sendT = 0;
+const status = t => document.getElementById('who').textContent = t;
+function startNet() {
+  const r = who === 'Me' ? 'him' : 'her', o = r === 'him' ? 'her' : 'him', on = LOOKS[o].name;
+  meAv = makeAvatar(r); pl.x = r === 'him' ? -1.5 : 1.5; initMissions(r);
+  status('Walking as ' + r + '. Waiting for ' + on.toLowerCase() + '...');
+  if (!window.Peer) { status('Walking as ' + r + ' (live link unavailable).'); return; }
+  const room = 'museum-' + String(CONFIG.room || 'ours').toLowerCase().replace(/[^a-z0-9]/g, '');
+  peer = new Peer(room + '-' + r);
+  let dt;
+  const dial = () => { clearTimeout(dt); dt = setTimeout(() => { if (!conn && !peer.destroyed) bind(peer.connect(room + '-him')); }, 2500); };
+  const bind = c => {
+    c.on('open', () => { conn = c; otherAv = otherAv || makeAvatar(o); otherAv.visible = true; status(on + ' is here!'); sendAll(); });
+    c.on('data', d => d.t ? onMsg(d) : tgt = d);
+    c.on('close', () => { if (conn === c || !conn) { conn = null; if (otherAv) otherAv.visible = false; status(on + ' left. Waiting...'); } if (r === 'her') dial(); });
+  };
+  peer.on('connection', c => { if (conn && conn !== c) conn.close(); bind(c); });
+  peer.on('open', () => { if (r === 'her') dial(); });
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') status('Someone is already inside as ' + r + '. Reload in a minute.');
+    else if (e.type === 'peer-unavailable' && r === 'her') dial();
+  });
+}
+/* ===== missions and the proposal ===== */
+const $ = id => document.getElementById(id), MIS = CONFIG.missions || [];
+const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const orbs = [], ring = new THREE.Group(), answers = [];
+let active = false, modal = false, mode = '', cur = -1, tries = 0, said = false, tt, heartsMade = false;
+MIS.forEach((m, i) => {
+  const o = new THREE.Group();
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.font = 'bold 54px Georgia'; g.textAlign = 'center'; g.fillText('?', 32, 52);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); sp.scale.set(.35, .35, 1);
+  o.add(new THREE.Mesh(new THREE.SphereGeometry(.2, 20, 14), new THREE.MeshBasicMaterial({ color: 0xff5c8a })),
+        new THREE.Mesh(new THREE.SphereGeometry(.34, 20, 14), new THREE.MeshBasicMaterial({ color: 0xff9ab5, transparent: true, opacity: .3 })), sp);
+  o.position.set(i % 2 ? 1.6 : -1.6, 1.5, L / 2 - 6 - i * (L - 12) / MIS.length);
+  o.userData = { cool: 0, done: false }; o.visible = false; scene.add(o); orbs.push(o);
+});
+ring.add(new THREE.Mesh(new THREE.TorusGeometry(.28, .05, 16, 40), new THREE.MeshStandardMaterial({ color: 0xffd36b, emissive: 0xaa7a10, roughness: .25 })));
+const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.11), new THREE.MeshBasicMaterial({ color: 0xbfefff })); gem.position.y = .36; ring.add(gem);
+ring.add(new THREE.PointLight(0xffd36b, 1.2, 8));
+ring.position.set(0, 1.4, -L / 2 + 3); ring.visible = false; scene.add(ring);
 
-                    <div class="table-card">
-                        <h2>Customer Records</h2>
-                        <div class="search-container">
-                            <input type="text" id="search" placeholder="Search by any field...">
-                            <button class="search-btn"><i class="fas fa-search"></i></button>
-                        </div>
-                        <div class="table-controls">
-                            <button id="refresh"><i class="fas fa-sync-alt"></i> Refresh from Sheet</button>
-                            <button id="exportCSV"><i class="fas fa-file-export"></i> Export to CSV</button>
-                        </div>
-                        <div id="loading" class="loading">Loading data from Google Sheet...</div>
-                        <table id="customerTable">
-                            <thead>
-                                <tr>
-                                    <th>Customer Name</th>
-                                    <th>NIC Number</th>
-                                    <th>Address</th>
-                                    <th>Age</th>
-                                    <th>Mobile Number</th>
-                                    <th>Location</th>
-                                    <th>Remark</th>
-                                    <th>Agent Handled</th>
-                                    <th>Status</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody></tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzE5M4d20jDZ0kwADBF2UiU5mmAh3O5gE7LbRO1biP1SbVckYVR3l3Ce1kG5jcNIjFL8Q/exec';
-
-        let customers = [];
-        let currentId = null;
-        let loggedUser = null;
-        let map = null;
-        let highlightedLayer = null;
-        let statusChart = null;
-        let agentChart = null;
-        let lastUpdatedTime = null;
-
-        const SRI_LANKA_GEOJSON = 'https://raw.githubusercontent.com/drkane/geojson-sri-lanka/master/districts.geojson';
-
-        // Login & Logout
-        function login() {
-            const username = document.getElementById('username').value.trim();
-            const password = document.getElementById('password').value;
-            if (password === 'User@123' && (username === 'User 1' || username === 'User 2' || username === 'User 3')) {
-                loggedUser = username;
-                localStorage.setItem('loggedUser', loggedUser);
-                document.getElementById('loginModal').style.display = 'none';
-                document.getElementById('app').style.display = 'flex';
-                document.getElementById('loggedUser').textContent = loggedUser;
-                document.getElementById('agent').value = loggedUser;
-                document.getElementById('editAgent').value = loggedUser;
-                loadData();
-                updateCurrentTime();
-                setInterval(updateCurrentTime, 60000);
-            } else {
-                alert('Invalid username or password');
-            }
-        }
-
-        function logout() {
-            localStorage.removeItem('loggedUser');
-            loggedUser = null;
-            document.getElementById('loginModal').style.display = 'flex';
-            document.getElementById('app').style.display = 'none';
-            if (statusChart) statusChart.destroy();
-            if (agentChart) agentChart.destroy();
-            if (map) map.remove();
-        }
-
-        window.onload = () => {
-            loggedUser = localStorage.getItem('loggedUser');
-            if (loggedUser && (loggedUser === 'User 1' || loggedUser === 'User 2' || loggedUser === 'User 3')) {
-                document.getElementById('loginModal').style.display = 'none';
-                document.getElementById('app').style.display = 'flex';
-                document.getElementById('loggedUser').textContent = loggedUser;
-                document.getElementById('agent').value = loggedUser;
-                document.getElementById('editAgent').value = loggedUser;
-                loadData();
-                updateCurrentTime();
-                setInterval(updateCurrentTime, 60000);
-            }
-        };
-
-        function updateCurrentTime() {
-            const now = new Date();
-            document.getElementById('currentTime').textContent = now.toLocaleString();
-        }
-
-        function toggleSidebar() {
-            document.getElementById('sidebar').classList.toggle('open');
-        }
-
-        const form = document.getElementById('customerForm');
-        const editForm = document.getElementById('editForm');
-        const tbody = document.querySelector('#customerTable tbody');
-        const filteredTbody = document.querySelector('#filteredTable tbody');
-        const searchInput = document.getElementById('search');
-        const refreshBtn = document.getElementById('refresh');
-        const exportBtn = document.getElementById('exportCSV');
-        const loading = document.getElementById('loading');
-        const submitBtn = form.querySelector('.submit-btn');
-
-        const totalStat = document.getElementById('totalCustomers');
-        const openStat = document.getElementById('openCustomers');
-        const progressStat = document.getElementById('inProgressCustomers');
-        const closedStat = document.getElementById('closedCustomers');
-
-        const filteredSection = document.getElementById('filteredSection');
-        const filteredTitle = document.getElementById('filteredTitle');
-
-        // Navigation
-        document.querySelectorAll('.menu-item').forEach(item => {
-            item.addEventListener('click', () => {
-                document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
-                item.classList.add('active');
-                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-                const pageId = item.getAttribute('data-page');
-                document.getElementById(pageId).classList.add('active');
-                document.getElementById('page-title').textContent = item.textContent.trim();
-                if (pageId === 'customers') loadData();
-                if (pageId === 'dashboard') {
-                    updateCharts();
-                    updateMap();
-                }
-            });
-        });
-
-        // Clickable stats cards - filter table
-        document.querySelectorAll('.stat-card').forEach(card => {
-            card.addEventListener('click', () => {
-                const filter = card.getAttribute('data-filter');
-                let filtered = customers;
-                let title = 'All Customers';
-                if (filter !== 'all') {
-                    filtered = customers.filter(c => c.status === filter);
-                    title = `${filter} Cases`;
-                }
-                showFilteredCustomers(filtered, title);
-            });
-        });
-
-        function showFilteredCustomers(filtered, title) {
-            filteredTitle.textContent = title + ` (${filtered.length})`;
-            filteredTbody.innerHTML = '';
-            filtered.forEach(c => {
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td><span class="customer-name-link" onclick="openEditModal('${c.id}')"><strong>${c.name||''}</strong></span></td>
-                    <td>${c.nic||''}</td>
-                    <td>${c.mobile||''}</td>
-                    <td>${c.location||''}</td>
-                    <td>${c.agent||''}</td>
-                    <td><span class="status-badge ${c.status === 'Open' ? 'status-open' : c.status === 'In Progress' ? 'status-progress' : 'status-closed'}">${c.status||''}</span></td>`;
-                filteredTbody.appendChild(tr);
-            });
-            filteredSection.style.display = 'block';
-            filteredSection.scrollIntoView({ behavior: 'smooth' });
-        }
-
-        function exportFilteredCSV() {
-            const rows = document.querySelectorAll('#filteredTable tbody tr');
-            if (rows.length === 0) return alert('No filtered data');
-            let csv = 'Customer Name,NIC Number,Mobile Number,Location,Agent Handled,Status\n';
-            rows.forEach(row => {
-                const cells = row.querySelectorAll('td');
-                csv += Array.from(cells).map(cell => `"${cell.textContent.trim().replace(/"/g, '""')}"`).join(',') + '\n';
-            });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
-            a.download = 'filtered_customers.csv';
-            a.click();
-        }
-
-        function updateStats() {
-            totalStat.textContent = customers.length;
-            openStat.textContent = customers.filter(c => c.status === 'Open').length;
-            progressStat.textContent = customers.filter(c => c.status === 'In Progress').length;
-            closedStat.textContent = customers.filter(c => c.status === 'Closed').length;
-        }
-
-        function updateCharts() {
-            // Same as before
-            const statusCounts = {
-                Open: customers.filter(c => c.status === 'Open').length,
-                'In Progress': customers.filter(c => c.status === 'In Progress').length,
-                Closed: customers.filter(c => c.status === 'Closed').length
-            };
-
-            if (statusChart) statusChart.destroy();
-            statusChart = new Chart(document.getElementById('statusChart'), {
-                type: 'doughnut',
-                data: {
-                    labels: Object.keys(statusCounts),
-                    datasets: [{
-                        data: Object.values(statusCounts),
-                        backgroundColor: ['#27ae60', '#f39c12', '#95a5a6'],
-                    }]
-                },
-                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
-            });
-
-            const agentCounts = {
-                'User 1': customers.filter(c => c.agent === 'User 1').length,
-                'User 2': customers.filter(c => c.agent === 'User 2').length,
-                'User 3': customers.filter(c => c.agent === 'User 3').length
-            };
-
-            if (agentChart) agentChart.destroy();
-            agentChart = new Chart(document.getElementById('agentChart'), {
-                type: 'bar',
-                data: {
-                    labels: Object.keys(agentCounts),
-                    datasets: [{
-                        label: 'Customers Handled',
-                        data: Object.values(agentCounts),
-                        backgroundColor: '#3498db',
-                    }]
-                },
-                options: { responsive: true, scales: { y: { beginAtZero: true } }, plugins: { legend: { display: false } } }
-            });
-        }
-
-        function updateMap() {
-            if (map) map.remove();
-            map = L.map('map').setView([7.8731, 80.7718], 7);
-
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
-
-            fetch(SRI_LANKA_GEOJSON)
-                .then(r => r.json())
-                .then(geojson => {
-                    const districtCounts = {};
-                    customers.forEach(c => {
-                        const d = c.location || 'Unknown';
-                        districtCounts[d] = (districtCounts[d] || 0) + 1;
-                    });
-
-                    const maxCount = Math.max(...Object.values(districtCounts), 1);
-
-                    L.geoJSON(geojson, {
-                        style: feature => {
-                            const district = feature.properties.DISTRICT || feature.properties.name;
-                            const count = districtCounts[district] || 0;
-                            return {
-                                fillColor: getColor(count / maxCount),
-                                weight: 2,
-                                opacity: 1,
-                                color: 'white',
-                                fillOpacity: 0.7
-                            };
-                        },
-                        onEachFeature: (feature, layer) => {
-                            const district = feature.properties.DISTRICT || feature.properties.name;
-                            const count = districtCounts[district] || 0;
-                            layer.bindPopup(`<strong>${district}</strong><br>Customers: ${count}`);
-                            layer.on('click', () => {
-                                map.fitBounds(layer.getBounds());
-                                if (highlightedLayer) highlightedLayer.setStyle({ weight: 2 });
-                                layer.setStyle({ weight: 5, color: '#3498db' });
-                                highlightedLayer = layer;
-                                const filtered = customers.filter(c => c.location === district);
-                                showFilteredCustomers(filtered, `${district} District Customers`);
-                            });
-                        }
-                    }).addTo(map);
-                });
-        }
-
-        function getColor(ratio) {
-            return ratio > 0.8 ? '#145a32' :
-                   ratio > 0.6 ? '#27ae60' :
-                   ratio > 0.4 ? '#3498db' :
-                   ratio > 0.2 ? '#9b59b6' :
-                   ratio > 0 ? '#e67e22' :
-                   '#ddd';
-        }
-
-        function loadData() {
-            if (!loggedUser) return;
-            loading.style.display = 'block';
-            fetch(`${SCRIPT_URL}?action=getAll`)
-                .then(r => r.json())
-                .then(data => {
-                    customers = data.customers || [];
-                    renderTable();
-                    updateStats();
-                    updateCharts();
-                    updateMap();
-                    lastUpdatedTime = new Date().toLocaleString();
-                    document.getElementById('lastUpdated').textContent = lastUpdatedTime;
-                    loading.style.display = 'none';
-                })
-                .catch(() => {
-                    loading.textContent = 'Error loading data';
-                });
-        }
-
-        function renderTable() {
-            tbody.innerHTML = '';
-            customers.forEach(c => {
-                const tr = document.createElement('tr');
-                const statusClass = c.status === 'Open' ? 'status-open' : c.status === 'In Progress' ? 'status-progress' : 'status-closed';
-                tr.innerHTML = `
-                    <td><span class="customer-name-link" onclick="openEditModal('${c.id}')"><strong>${c.name||''}</strong></span></td>
-                    <td>${c.nic||''}</td>
-                    <td>${c.address||''}</td>
-                    <td>${c.age||''}</td>
-                    <td>${c.mobile||''}</td>
-                    <td>${c.location||''}</td>
-                    <td>${c.remark||''}</td>
-                    <td>${c.agent||''}</td>
-                    <td><span class="status-badge ${statusClass}">${c.status||''}</span></td>
-                    <td>
-                        <button class="edit-btn" onclick="openEditModal('${c.id}')"><i class="fas fa-edit"></i></button>
-                        <button class="delete-btn" onclick="del('${c.id}')"><i class="fas fa-trash"></i></button>
-                    </td>`;
-                tbody.appendChild(tr);
-            });
-            filterTable();
-        }
-
-        function filterTable() {
-            const term = searchInput.value.toLowerCase();
-            tbody.querySelectorAll('tr').forEach(row => {
-                row.style.display = row.textContent.toLowerCase().includes(term) ? '' : 'none';
-            });
-        }
-
-        function exportToCSV() {
-            if (!customers.length) return alert('No data');
-            const h = ['Customer Name','NIC Number','Address','Age','Mobile Number','Location','Remark','Agent Handled','Status'];
-            let csv = h.join(',') + '\n';
-            customers.forEach(c => csv += [c.name,c.nic,c.address,c.age,c.mobile,c.location,c.remark,c.agent,c.status]
-                .map(f => `"${(f+'').replace(/"/g,'""')}"`).join(',') + '\n');
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
-            a.download = 'full_customers.csv';
-            a.click();
-        }
-
-        // Edit Modal
-        function openEditModal(id) {
-            const c = customers.find(x => x.id === id);
-            if (!c) return;
-            document.getElementById('editId').value = c.id;
-            document.getElementById('editName').value = c.name || '';
-            document.getElementById('editNic').value = c.nic || '';
-            document.getElementById('editAddress').value = c.address || '';
-            document.getElementById('editAge').value = c.age || '';
-            document.getElementById('editMobile').value = c.mobile || '';
-            document.getElementById('editLocation').value = c.location || '';
-            document.getElementById('editRemark').value = c.remark || '';
-            document.getElementById('editAgent').value = loggedUser;
-            document.getElementById('editStatus').value = c.status || 'Open';
-            document.getElementById('editModal').style.display = 'flex';
-        }
-
-        function closeEditModal() {
-            document.getElementById('editModal').style.display = 'none';
-        }
-
-        editForm.addEventListener('submit', e => {
-            e.preventDefault();
-            const id = document.getElementById('editId').value;
-            const cust = {
-                name: document.getElementById('editName').value.trim(),
-                nic: document.getElementById('editNic').value.trim(),
-                address: document.getElementById('editAddress').value.trim(),
-                age: document.getElementById('editAge').value,
-                mobile: document.getElementById('editMobile').value.trim(),
-                location: document.getElementById('editLocation').value,
-                remark: document.getElementById('editRemark').value.trim(),
-                agent: loggedUser,
-                status: document.getElementById('editStatus').value
-            };
-            const payload = {action:'update',id:id,customer:cust};
-            fetch(SCRIPT_URL, {method:'POST', body:JSON.stringify(payload)})
-                .then(() => {
-                    loadData();
-                    closeEditModal();
-                })
-                .catch(() => alert('Update failed'));
-        });
-
-        // Main form submit (same as before)
-        form.addEventListener('submit', e => {
-            e.preventDefault();
-            if (!loggedUser) return alert('Please login');
-            document.getElementById('agent').value = loggedUser;
-            const cust = {
-                name: document.getElementById('name').value.trim(),
-                nic: document.getElementById('nic').value.trim(),
-                address: document.getElementById('address').value.trim(),
-                age: document.getElementById('age').value,
-                mobile: document.getElementById('mobile').value.trim(),
-                location: document.getElementById('location').value,
-                remark: document.getElementById('remark').value.trim(),
-                agent: loggedUser,
-                status: document.getElementById('status').value
-            };
-            if (!cust.name || !cust.mobile || !cust.location) {
-                alert('Please fill required fields: Name, Mobile, Location');
-                return;
-            }
-            const payload = currentId ? {action:'update',id:currentId,customer:cust} : {action:'add',customer:cust};
-            fetch(SCRIPT_URL, {method:'POST', body:JSON.stringify(payload)})
-                .then(() => {
-                    loadData();
-                    form.reset();
-                    document.getElementById('agent').value = loggedUser;
-                    currentId = null;
-                    submitBtn.textContent = 'Add Customer';
-                })
-                .catch(() => alert('Save failed'));
-        });
-
-        window.del = id => {
-            if (confirm('Delete this customer?')) {
-                fetch(SCRIPT_URL, {method:'POST', body:JSON.stringify({action:'delete',id})})
-                    .then(() => loadData())
-                    .catch(() => alert('Delete failed'));
-            }
-        };
-
-        searchInput.addEventListener('input', filterTable);
-        document.querySelector('.search-btn').addEventListener('click', filterTable);
-        refreshBtn.addEventListener('click', loadData);
-        exportBtn.addEventListener('click', exportToCSV);
-
-        if (loggedUser) {
-            document.getElementById('agent').value = loggedUser;
-            document.getElementById('editAgent').value = loggedUser;
-        }
-    </script>
+const count = () => answers.filter(Boolean).length;
+function toast(m, ms = 4500) { const e = $('toast'); e.textContent = m; e.style.opacity = 1; clearTimeout(tt); tt = setTimeout(() => e.style.opacity = 0, ms); }
+function render() {
+  $('prog').innerHTML = MIS.length ? '&#9829; Missions ' + count() + '/' + MIS.length +
+    (active ? '' : MIS.map((m, i) => answers[i] ? '<br><small>' + esc(m.q) + ' &rarr; ' + esc(answers[i]) + '</small>' : '').join('')) : '';
+}
+function initMissions(r) {
+  active = MIS.length > 0 && (r === 'her' || /test/.test(location.search));
+  orbs.forEach(o => o.visible = active && !o.userData.done);
+  ring.visible = active && count() === MIS.length;
+  render(); if (active) toast('Find the glowing ? orbs in the museum.', 6000);
+}
+function openCard(n, q, input, ok, no) {
+  modal = true; for (const k in keys) keys[k] = false; joy = { x: 0, y: 0 };
+  if (document.pointerLockElement) document.exitPointerLock();
+  $('card').hidden = false; $('cn').textContent = n; $('cq').textContent = q; $('cm').textContent = '';
+  $('ca').style.display = input ? '' : 'none'; $('ca').value = ''; $('cok').textContent = ok; $('cno').textContent = no; $('cno').style.transform = '';
+  if (input && !touch) $('ca').focus();
+}
+const closeCard = () => { modal = false; $('card').hidden = true; };
+function openMission(i) { mode = 'q'; cur = i; tries = 0; openCard('Mission ' + (count() + 1) + ' of ' + MIS.length, MIS[i].q, true, 'Answer', 'Later'); }
+function openProposal() { mode = 'p'; openCard('The last question', CONFIG.finalQuestion || 'Will you marry me?', false, 'Yes \u2665', 'Let me think...'); }
+const say = o => { if (conn && conn.open) conn.send(o); };
+const sendAll = () => say({ t: 'sync', answers: Array.from(answers, a => a || ''), yes: said });
+const NOS = ['Let me think...', 'Are you sure?', 'Try again :)', 'Too slow!', 'Nope!'];
+function dodge() { const b = $('cno'); b.style.transform = 'translate(' + ((Math.random() - .5) * 180) + 'px,' + ((Math.random() - .5) * 140) + 'px)'; b.textContent = NOS[Math.floor(Math.random() * NOS.length)]; }
+$('cno').onmouseenter = () => { if (mode === 'p') dodge(); };
+$('cno').onclick = () => { if (mode === 'p') return dodge(); orbs[cur].userData.cool = clock.elapsedTime + 5; closeCard(); };
+$('ca').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('cok').click(); });
+$('cok').onclick = () => {
+  if (mode === 'p') { closeCard(); ring.visible = false; said = true; say({ t: 'yes' }); celebrate(true); return; }
+  const m = MIS[cur], v = $('ca').value.trim();
+  if (!v) { $('cm').textContent = 'Type something from your heart.'; return; }
+  const ok = String(m.a || '').toLowerCase().split('|').map(x => x.trim()).filter(Boolean);
+  if (ok.length && !ok.some(k => v.toLowerCase().includes(k))) { tries++; $('cm').textContent = tries > 1 && m.hint ? 'Hint: ' + m.hint : 'Not quite... try again.'; return; }
+  orbs[cur].userData.done = true; orbs[cur].visible = false; answers[cur] = v; say({ t: 'ans', i: cur, a: v }); closeCard(); render();
+  if (count() === MIS.length) { ring.visible = true; toast('All missions done! Something golden glows at the far end of the hall...', 8000); }
+  else toast('Mission complete! ' + (MIS.length - count()) + ' to go.');
+};
+function celebrate(mine) {
+  $('yt').textContent = mine ? 'You said yes!' : 'She said YES!'; $('ym').textContent = CONFIG.yesMessage || '';
+  if (!heartsMade) { heartsMade = true; for (let i = 0; i < 40; i++) { const h = document.createElement('span'); h.className = 'h'; h.textContent = '\u2665';
+    h.style.cssText = 'left:' + Math.random() * 100 + '%;font-size:' + (16 + Math.random() * 34) + 'px;animation-duration:' + (4 + Math.random() * 5) + 's;animation-delay:' + Math.random() * 5 + 's'; $('yay').appendChild(h); } }
+  if (document.pointerLockElement) document.exitPointerLock(); $('yay').hidden = false;
+}
+$('yclose').onclick = () => $('yay').hidden = true;
+function onMsg(d) {
+  if (d.t === 'ans') { answers[d.i] = String(d.a); toast('Her answer to "' + ((MIS[d.i] || {}).q || '') + '": ' + d.a, 14000); render(); }
+  else if (d.t === 'sync') { (d.answers || []).forEach((a, i) => { if (a) answers[i] = String(a); }); render(); if (d.yes) celebrate(false); }
+  else if (d.t === 'yes') celebrate(false);
+}
+function missionTick(t) {
+  if (!started || !meAv) return;
+  orbs.forEach((o, i) => { if (o.visible) { o.position.y = 1.5 + Math.sin(t * 2 + i) * .15; } });
+  ring.rotation.y = t * 1.5;
+  if (modal || !active) return;
+  orbs.forEach((o, i) => { if (o.visible && t > o.userData.cool && Math.hypot(o.position.x - pl.x, o.position.z - pl.z) < 1.7) openMission(i); });
+  if (ring.visible && Math.hypot(ring.position.x - pl.x, ring.position.z - pl.z) < 1.9) openProposal();
+}
+const capEl = document.getElementById('cap'), clock = new THREE.Clock();
+function tick() {
+  requestAnimationFrame(tick);
+  const dt = Math.min(clock.getDelta(), .05);
+  if (started && meAv) {
+    const fx = modal ? 0 : (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y;
+    const sx = modal ? 0 : (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joy.x;
+    if (keys.ArrowLeft) yaw += 1.8 * dt; if (keys.ArrowRight) yaw -= 1.8 * dt;
+    const mv = Math.abs(fx) + Math.abs(sx) > .05, sp = (keys.ShiftLeft ? 6 : 3.2) * dt, s = Math.sin(yaw), c = Math.cos(yaw);
+    pl.x = Math.max(-W / 2 + .7, Math.min(W / 2 - .7, pl.x + (-s * fx + c * sx) * sp));
+    pl.z = Math.max(-L / 2 + .8, Math.min(L / 2 - .8, pl.z + (-c * fx - s * sx) * sp));
+    walk += mv ? dt * 9 : 0;
+    meAv.position.set(pl.x, 0, pl.z); meAv.rotation.y = yaw;
+    const lg = meAv.userData.legs; if (lg.length) { lg[0].rotation.x = mv ? Math.sin(walk) * .6 : 0; lg[1].rotation.x = -lg[0].rotation.x; }
+    camera.position.set(
+      Math.max(-W / 2 + .3, Math.min(W / 2 - .3, pl.x + s * 3.4)),
+      Math.max(.5, Math.min(3.8, 2.1 - pitch * 1.6)),
+      Math.max(-L / 2 + .3, Math.min(L / 2 - .3, pl.z + c * 3.4)));
+    camera.lookAt(pl.x, 1.3 + pitch * 1.2, pl.z);
+    sendT += dt; if (conn && conn.open && sendT > .1) { sendT = 0; conn.send({ x: pl.x, z: pl.z, yaw, m: mv ? 1 : 0 }); }
+    if (otherAv && otherAv.visible && tgt) {
+      otherAv.position.x += (tgt.x - otherAv.position.x) * .2; otherAv.position.z += (tgt.z - otherAv.position.z) * .2;
+      otherAv.rotation.y += ((tgt.yaw - otherAv.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * .2;
+      rWalk += tgt.m ? dt * 9 : 0;
+      const rl = otherAv.userData.legs; if (rl.length) { rl[0].rotation.x = tgt.m ? Math.sin(rWalk) * .6 : 0; rl[1].rotation.x = -rl[0].rotation.x; }
+    }
+    let best = null, bd = 3.4;
+    frames.forEach(f => { const d = Math.hypot(f.g.position.x - pl.x, f.g.position.z - pl.z); if (d < bd) { bd = d; best = f; } });
+    capEl.textContent = best ? best.cap : ''; capEl.style.opacity = best && best.cap ? 1 : 0;
+  }
+  missionTick(clock.elapsedTime);
+  renderer.render(scene, camera);
+}
+tick();
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
+});
+</script>
 </body>
 </html>
